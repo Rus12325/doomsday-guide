@@ -1,0 +1,113 @@
+# -*- coding: utf-8 -*-
+"""Doomsday: Last Survivors — фан-справочник. Десктоп-обёртка (pywebview + WebView2)."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+import webview
+
+APP_VERSION = '1.4.0'
+DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+
+
+def resource_dir():
+    if hasattr(sys, '_MEIPASS'):
+        return os.path.join(sys._MEIPASS, 'doomsday-guide')
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'doomsday-guide')
+
+
+class UpdaterApi:
+    """Проверка и установка обновлений с GitHub Releases."""
+
+    def get_app_version(self):
+        return APP_VERSION
+
+    def check_release(self, repo):
+        """Возвращает {ok, latest, notes, download_url, html_url} по последнему релизу."""
+        if not repo or '/' not in repo:
+            return {'ok': False, 'error': 'репозиторий обновлений не задан'}
+        url = 'https://api.github.com/repos/%s/releases/latest' % repo
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'DoomsdayGuide-Updater'})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                data = json.loads(r.read().decode('utf-8'))
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
+        assets = [a for a in data.get('assets', []) if a.get('name', '').lower().endswith('.exe')]
+        return {
+            'ok': True,
+            'latest': (data.get('tag_name') or '').lstrip('vV'),
+            'notes': data.get('body') or '',
+            'download_url': assets[0]['browser_download_url'] if assets else '',
+            'html_url': data.get('html_url') or '',
+        }
+
+    def install_update(self, download_url):
+        """Скачивает exe релиза и заменяет им текущее приложение, затем перезапускает."""
+        if not download_url or not download_url.lower().endswith('.exe'):
+            return {'ok': False, 'error': 'в релизе нет файла .exe'}
+        try:
+            target = sys.executable  # текущий exe (даже если пользователь его переименовал)
+            tmp = os.path.join(tempfile.gettempdir(), 'DoomsdayGuide-update.exe')
+            req = urllib.request.Request(download_url, headers={'User-Agent': 'DoomsdayGuide-Updater'})
+            window = webview.windows[0] if webview.windows else None
+            with urllib.request.urlopen(req, timeout=120) as resp, open(tmp, 'wb') as f:
+                total = int(resp.headers.get('Content-Length') or 0)
+                done = 0
+                last_pct = -1
+                while True:
+                    chunk = resp.read(65536)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    done += len(chunk)
+                    pct = int(done * 100 / total) if total else -1
+                    if pct != last_pct and window:
+                        try:
+                            window.evaluate_js('window.__updProgress && window.__updProgress(%d)' % max(pct, 0))
+                        except Exception:
+                            pass
+                        last_pct = pct
+            if os.path.getsize(tmp) < 1024 * 1024:
+                os.remove(tmp)
+                return {'ok': False, 'error': 'скачанный файл слишком мал — ошибка загрузки'}
+            bat = os.path.join(tempfile.gettempdir(), 'doomsday_update.bat')
+            pid = os.getpid()
+            with open(bat, 'w') as f:
+                f.write('@echo off\r\n')
+                f.write(':wait\r\n')
+                f.write('tasklist /FI "PID eq %d" | find /I "%d" >nul\r\n' % (pid, pid))
+                f.write('if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait)\r\n')
+                f.write('copy /Y "%s" "%s"\r\n' % (tmp, target))
+                f.write('del "%s"\r\n' % tmp)
+                f.write('start "" "%s"\r\n' % target)
+                f.write('del "%~f0"\r\n')
+            subprocess.Popen(['cmd', '/c', bat], creationflags=DETACHED, close_fds=True)
+            time.sleep(0.5)
+            try:
+                webview.windows[0].destroy()
+            except Exception:
+                pass
+            return {'ok': True}
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
+
+
+def main():
+    index = os.path.join(resource_dir(), 'index.html')
+    url = 'file:///' + index.replace('\\', '/')
+    webview.create_window(
+        'Doomsday: Last Survivors — Гайды и калькуляторы',
+        url,
+        width=1280, height=860, min_size=(980, 640),
+        js_api=UpdaterApi(),
+    )
+    webview.start()
+
+
+if __name__ == '__main__':
+    main()

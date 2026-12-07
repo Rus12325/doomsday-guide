@@ -1,0 +1,813 @@
+/* Doomsday: Последние выжившие — справочник. Данные из гайдов и клиентных вики, дек. 2026. */
+'use strict';
+
+/* ================= ДАННЫЕ ================= */
+const MIGHT={1:1,2:2,3:3,4:5,5:9,6:15};
+const CAP={inf:[8,10,12,13,14,16],rid:[6,8,9,10,11,13],rng:[7,9,10,11,12,14],veh:[18,21,23,25,27,32]};
+const MARCH={1:[2600,1,1000],2:[2800,1,2000],3:[3000,1,3500],4:[3200,1,5000],5:[3400,2,7500],6:[3600,2,10500],7:[3800,2,14000],8:[4000,2,17500],9:[4500,2,22000],10:[5000,3,27000],11:[5500,3,32000],12:[6000,3,37000],13:[6500,3,42000],14:[7000,3,48000],15:[7500,4,54000],16:[8000,4,60000],17:[8000,4,67000],18:[8000,4,74000],19:[8000,4,82000],20:[8000,5,90000],21:[8000,5,100000],22:[8000,5,110000],23:[8000,5,120000],24:[8000,5,130000],25:[8000,5,150000]};
+/* Штаб: [еда=дерево, сталь, время в секундах] */
+const HQCOST={1:[1500,0,2],2:[3000,0,2],3:[7000,0,240],4:[13000,0,480],5:[26000,5300,1800],6:[39000,15500,5400],7:[56000,23100,16200],8:[81000,34500,39600],9:[121000,51200,64800],10:[194000,55100,86400],11:[290000,119700,129600],12:[436000,179300,172800],13:[674000,269000,216000],14:[1028000,401000,259200],15:[1587000,606300,345600],16:[2413000,905400,432000],17:[3723000,1376000,518400],18:[5658000,2064000,604800],19:[8387000,3120000,734400],20:[12551000,3942000,864000],21:[18789000,7212000,1080000],22:[27909000,10838000,1771200],23:[42738000,16745000,2764800],24:[63788000,25164000,4060800],25:[101250000,39910000,10108800]};
+
+/* Герои: n — имя по-русски, en — оригинал, b — ветка, tier — тир, rar — редкость */
+const HEROES=HERO_DATA;
+
+
+const PAIRS=[
+ {l:'Феликс',a:'Чейзи',b:'Райдеры',t:'S',w:'Поле / сбор (атака)',why:'Феликс накапливает до +18% урона в затяжном бою, Чейзи танкует, пока стаки не зарядятся. Мета-рейдеры.',
+  pl:['Чейзи танкует, пока Феликс набирает стаки урона — к 3-й секунде урон максимален','Оба райдеры: все баффы идут в один отряд','Один из сильнейших наборов в текущей мете'],
+  mi:['Слабое начало боя: до стаков урона пачка хрупкая','Плохо против мгновенного взрыва (Белла + Элена) — убивают до раскачки']},
+ {l:'Джулия',a:'Бард',b:'Стрелки',t:'S',w:'Сбор (атака) против пехоты',why:'Безмолвие Джулии (3 сек) отключает вражеские скиллы ярости, урон Барда по площади выкашивает строй. Без Барда — Джулия + Луи.',
+  pl:['Безмолвие отключает скиллы врага — их активы не выходят','Урон по площади выкашивает строй до ответки','Оба стрелки — баффы стакаются'],
+  mi:['Хрупкие: нужен первый залп, иначе разваливаются','Зависят от ярости — без неё урон резко падает']},
+ {l:'Виктор',a:'Джейкоб',b:'Стрелки',t:'S',w:'Гарнизон на ночь',why:'Виктор танкует скилловый урон («Контроль урона»), Джейкоб наносит урон из-за щита. Стандарт гарнизона.',
+  pl:['Виктор режет получаемый скилловый урон — главный бич гарнизона','Джейкоб наносит урон из-за щита — стенка сама бьётся','Оба стрелки: гарнизонные баффы работают вместе'],
+  mi:['Только гарнизон/оборона: в поле урона мало','Против Беллы (пробитие щитов) стена трещит']},
+ {l:'Миямото',a:'Эдди',b:'Пехота',t:'S',w:'Сбор (атака) / поле',why:'Урон по площади + ответный урон, силён против толпы.',
+  pl:['Урон по площади + ответный урон — наказывает толпу и атакующих','Оба пехота — баффы не простаивают','Сильны в затяжных сборах'],
+  mi:['Нет щитов и лечения — живучесть только из талантов','Слабо против дальнобойного контроля']},
+ {l:'Стелла',a:'Сакура',b:'Пехота',t:'S',w:'Сбор (атака), пехота',why:'Топовый пехотный сбор текущей версии.',
+  pl:['Топ-пехотный сбор версии','Стелла баффит и лечит, Сакура держит удар','Хорошо и в поле, и в гарнизоне'],
+  mi:['Дорого: обоим нужны высокие звёзды','Без пробуждения проседает']},
+ {l:'Чейзи',a:'Рубина',b:'Райдеры',t:'S',w:'Сбор (атака)',why:'Танк + взрывной урон по площади с −20% здоровья врага.',
+  pl:['Чейзи снижает HP врага — взрыв Рубины проходит сильнее','Танк + взрывной урон по площади','Оба райдеры'],
+  mi:['Обе хотят быть лидером — второй приходится баффить в помощниках','Дорогое пробуждение обеих']},
+ {l:'Рубина',a:'Джанет Лайт',b:'Райдеры',t:'S',w:'Сбор (атака)',why:'Джанет даёт +21% скорости марша.',dl:1,
+  pl:['+21% скорости марша — догоняет и уходит от преследования'],mi:['Мало контроля — чисто полевая связка']},
+ {l:'Феликс',a:'Джанет Лайт',b:'Райдеры',t:'S',w:'Поле',why:'',dl:1,
+  pl:['Скорость марша + стаки урона — классика райдерского поля'],mi:['Нет живучести: на затяжных сборах не хватает лечения']},
+ {l:'Рик Лайт',a:'Чейзи',b:'Райдеры',t:'S',w:'Гарнизон',why:'',dl:1,
+  pl:['Урон Чейзи + стойкость Рика в гарнизоне'],mi:['Переходная связка до мета-гарнизона']},
+ {l:'Джанет Лайт',a:'Рик Лайт',b:'Райдеры',t:'S',w:'Поле и гарнизон',why:'',dl:1,
+  pl:['Скорость + живучесть: универсальные райдеры'],mi:['Ни одного мощного актива — берут темпом']},
+ {l:'Белла',a:'Элена',b:'Райдеры',t:'A',w:'Контр-сбор',why:'«Мгновенный» взрыв: наказывает врага, отзывающего войска до раскачки Феликса.',
+  pl:['Мгновенный взрыв — убивает пачки с медленной раскачкой (Феликс)','Пробивает щиты Райгоро/Бойда'],
+  mi:['Один залп: не убили — проигрывают затяжку','Хрупкие против танковых пачек с лечением']},
+ {l:'Стелла',a:'Адут',b:'Пехота',t:'A',w:'Поле',why:'Поддержка с баффами + пехотный боец с максимальным уром.',
+  pl:['Баффы поддержки усиливают чистый урон Адута','Оба пехота'],
+  mi:['Обоим нужна прокачка — дорого на раннем этапе']},
+ {l:'Райгоро',a:'Ривен',b:'Пехота',t:'A',w:'Гарнизон-стена',why:'Щиты + защита. Пробивается Беллой (пробитие щитов).',
+  pl:['Щиты + защита — классическая стена гарнизона','Оба пехота'],
+  mi:['Медленный набор урона — легко «скипнуть»','Пробивается Беллой (пробитие щитов)']},
+ {l:'Чейзи',a:'Виктор',b:'Райдеры',t:'A',w:'Гарнизон против стрелков',why:'Наказывает мету Джулия/Бард на сервере.',
+  pl:['Наказывает стрелковые пачки (Джулия/Бард)','Танк + урон'],
+  mi:['Виктор баффит стрелков — в райдерском марше часть баффов простаивает']},
+ {l:'Бойд',a:'Ривен',b:'Пехота',t:'A',w:'Оборона 1 на 1',why:'Топ-оборона: щиты + усиление щитов.',
+  pl:['Щиты + усиление щитов — топ обороны 1 на 1','Оба пехота'],
+  mi:['Мало урона — держат, но не убивают']},
+ {l:'Бойд',a:'Сакура',b:'Пехота',t:'A',w:'Оборона от сбор (атака)',why:'Топ против множественных сборов.',
+  pl:['Держит множественные сборы — топ анти-рейд','Живучесть на максимуме'],
+  mi:['Пассивная пара — не для нападения']},
+ {l:'Бойд',a:'Итан',b:'Смешанная',t:'A',w:'Контроль толпы',why:'Кросс-ветка: Бойд (пехота) держит удар, Итан (стрелки) добывает. По клиенту Итан — стрелковый отряд.',
+  pl:['Бойд держит удар, Итан добывает — классика «танк + урон»','Контроль толпы'],
+  mi:['Кросс-ветка: баффы Итана на стрелков работают лишь частично в пехотном марше']},
+ {l:'Тандер',a:'Виктор',b:'Пехота',t:'A',w:'Гарнизон',why:'Переходный вариант для слабых серверов.',
+  pl:['Двойная живучесть в гарнизоне','Дешевле мета-связок'],
+  mi:['Переходный вариант — на высоких серверах проигрывает Виктору+Джейкобу']},
+ {l:'Тандер',a:'Луи',b:'Смешанная',t:'A',w:'Гарнизон',why:'Лечение + урон по площади + восстановление ярости в гарнизоне. Кросс-ветка: Тандер (пехота) + Луи (стрелки, баффает стрелков в гарнизоне).',
+  pl:['Луи даёт доп. ярость — активы Тандера выходят чаще','Лечение + урон по площади'],
+  mi:['Кросс-ветка: баффы Луи на стрелков простаивают в пехотном марше']},
+ {l:'Тандер',a:'Том',b:'Пехота',t:'A',w:'Гарнизон',why:'Двойное лечение.',
+  pl:['Двойное лечение — «вечный» гарнизон','Оба пехота'],
+  mi:['Мало урона — затягивают бой, но не побеждают']},
+ {l:'Тандер',a:'Эдди',b:'Пехота',t:'A',w:'Гарнизон',why:'Ответный урон.',
+  pl:['Ответный урон наказывает атакующих','Оба пехота'],
+  mi:['Нет щитов — против скиллового урона тяжело']},
+ {l:'Кэтрин',a:'Синтия',b:'Райдеры',t:'A',w:'Ранний этап',why:'Взаимное усиление скиллов сестёр Каламити.',
+  pl:['Сёстры усиливают скиллы друг друга','Оба райдеры','Сильнейшая пара раннего этапа'],
+  mi:['К позднему этапу проседают против тира S']},
+ {l:'Александр Соколов',a:'Крис',b:'Смешанная',t:'B',w:'Сбор ресурсов',why:'Два сборщика с бонусами к скорости и грузу — стандарт ресурсного марша.',
+  pl:['Бонусы к скорости сбора и грузоподъёмности у обоих'],mi:['Только сбор ресурсов: в бой эту пару не ставить']},
+ {l:'Джереми',a:'Максин',b:'Смешанная',t:'B',w:'Сбор ресурсов',why:'Скорость сбора + дополнительный урожай — для длинных рейсов на ночные сборы.',dl:1,
+  pl:['Дополнительный урожай ускоряет развитие базы'],mi:['Слабые в бою — держите их дома']},
+ {l:'Ся',a:'Крис',b:'Смешанная',t:'B',w:'Сбор ресурсов',why:'Классика для фарма еды и дерева. Талант «Дополнительный урожай» обязателен обоим.',dl:1,
+  pl:['Максимум ресурсов за рейс'],mi:['Бесполезны без талантов на сбор']},
+];
+
+const TALENTS=[
+ {t:'Сборщики (Александр Соколов, Джереми, Крис, Ся, Максин)',d:'Жёлтое дерево «Сбор» до узла «Дополнительный урожай» (+7,5% ресурсов за рейс) → ресурсные узлы и капстоуны (+30% к скорости сбора, 31 очко). Вторым — «Общее» (вместимость отряда + скорость двигателя). Финальные очки — в снижение потерь при рейдах на базы.'},
+ {t:'Райдеры-«наковальни» (Кэтрин, Феликс)',d:'Синее дерево «Навыки» на максимум → красное «Атака всадников». Миновать «Обоюдоострый меч» — лучше «Защита смолой» (−скилловый урон получаемый). Узел скорости марша полезен и им.'},
+ {t:'Райдеры-«догонялки» (Синтия, Итан, Дэрил)',d:'Синее дерево «Полевой бой» минимум до «Смены темпа» (+15% скорости на 10 сек после выхода из боя) + «Боевой дух» в красном (+15% урона в первые 10 сек боя). Цикл «догнал — ударил — оторвался». По желанию 6% иммунитет к замедлению.'},
+ {t:'Пехота-скиллы (Миямото)',d:'Синее дерево до «Ярости хищника» (срабатывает на 20 ярости, большой буст урона). Альтернатива оборонительного стиля — «Пылающая страсть» (можно 1 очко в «Ярость хищника»). Скилловая пехота — лидер марша, оборонительная — в гарнизон.'},
+ {t:'Стрелки (все)',d:'Синее дерево «Навыки» на максимум → в дереве «Отряд стрелков»: «Высокоточный залп» (+7,5% скиллового урона), «Бронебойные пули» (+6% атаки отряда), узел +5% атаки отряда при отряде меньше 50% (стрелки выезжают на уроне на исходе). Жёлтое дерево не брать.'},
+ {t:'Сборы/гарнизон стрелков (Джейкоб, Виктор)',d:'Та же база + несколько очков в здоровье/оборону. Джейкоб: ярость из веток стрелков/гарнизона/обороны → «Искусная оборона» → «Оборона» на максимум → «Высокие стены». Виктор: «Гарнизон» → «Оборона» → «Лидер».'},
+ {t:'Тандер Питерсон (гарнизон)',d:'Ярость из «Отряда пехоты» → ветка «Гарнизон» на максимум → «Пехотная стража» → «Выносливость». Вариант: ветка «Оборона» вместо «Гарнизона» (оба валидны); дополнительную ярость в «Обороне» брать первой.'},
+ {t:'Райгоро / Том (оборона)',d:'Ярость «Отряда пехоты» → «Оборона» (без «Контроля урона») → «Отряд пехоты», минуя «Приговор стрелков» и «Срез скорости», до «Пылающей страсти».'},
+ {t:'Охотники на зомби (Пегги, Джейден, Расселл)',d:'2 узла ярости из ветки «Поддержка» → лечение и −скилловый урон → остальное в «Охотника на зомби».'},
+ {t:'Лиам / Чарли (лидер)',d:'Ярость из дерева лидера/пехоты → «Навыки» (без «Обоюдоострого меча») → остальное в дерево лидера/пехоты.'}
+];
+
+const CODES=[
+ {c:'2026THANKSGIVING',u:'истёк 14.12.2026',x:1},
+ {c:'DLSWORLDRECORD',u:'до 31.12.2026',s:'пакет ускорений и ресурсов'},
+ {c:'DLSDUNE3',u:'активен',s:'коллаборация Dune: Part Three (старт 19 ноября)'},
+ {c:'FIELDOFPASSION',u:'активен (декабрь 2026)',s:'ресурсы (BlueStacks, 1 декабря)'},
+ {c:'THX2ALL2026WCS',u:'активен, без даты конца',s:'чемпионатный код; часть наград — только участникам WCS'},
+ {c:'dlszombie',u:'активен',s:'регистр важен — только в нижнем регистре'},
+ {c:'DLS001',u:'активен',s:'только для НОВЫХ аккаунтов — старым выдаёт ошибку'},
+ {c:'IGG20TH',u:'истёк 06.07.2026',x:1},
+ {c:'DLSGITS',u:'истёк 31.05.2026 (коллаб Ghost in the Shell)',x:1},
+ {c:'DLSFAIRYTAIL',u:'истёк 31.07.2026 (коллаб FAIRY TAIL)',x:1},
+ {c:'DISCORD',u:'истёк',x:1},
+ {c:'ISLANDRAID',u:'истёк',x:1},
+ {c:'HPY1YRGIFT',u:'истёк',x:1},
+ {c:'DLSKOF97',u:'истёк',x:1},
+ {c:'DLSPUMPKIN23',u:'истёк',x:1},
+ {c:'DLSZOMBIE',u:'истёк (старый вариант, актуален dlszombie)',x:1},
+ {c:'DLSODS',u:'истёк',x:1},
+ {c:'MOBILIZATION2026',u:'истёк',x:1},
+ {c:'SPRINGFEST2026',u:'истёк',x:1},
+ {c:'DLSAOT2026',u:'истёк',x:1},
+ {c:'DAWNPACT2026',u:'истёк',x:1},
+ {c:'DLSXMAS2025',u:'истёк',x:1},
+ {c:'DLSTIKTOK1M',u:'истёк',x:1},
+ {c:'WINTERAURORA2025',u:'истёк',x:1},
+ {c:'BONFIREFEAST2025',u:'истёк',x:1},
+ {c:'SPOOKYPARK2025',u:'истёк',x:1},
+ {c:'MAPLERADIANCE2025',u:'истёк',x:1},
+ {c:'DLSCOOL2025',u:'истёк',x:1},
+ {c:'DLSGVK2025',u:'истёк',x:1},
+ {c:'DLSCREAMPARTY',u:'истёк',x:1},
+ {c:'COUNTDOWN1',u:'истёк',x:1},
+ {c:'COUNTDOWN2',u:'истёк',x:1},
+ {c:'RAINBOWTECH',u:'истёк',x:1},
+ {c:'CYBERHUNTER',u:'истёк',x:1},
+ {c:'DATAFLOW2025',u:'истёк',x:1},
+ {c:'CODESTART',u:'истёк',x:1},
+ {c:'DLSMEOWJOURNEY',u:'истёк',x:1},
+ {c:'DLSALICE2025',u:'истёк',x:1},
+ {c:'DLSCAPY25',u:'истёк',x:1},
+ {c:'DLSXPACIFICRIM2025',u:'истёк',x:1},
+ {c:'GRAFFITI2025',u:'истёк',x:1},
+ {c:'HIDLS2025',u:'истёк',x:1},
+ {c:'BIOBEAST2024',u:'истёк',x:1},
+ {c:'WARMSUNDAY2024',u:'истёк',x:1},
+ {c:'ICYSHELTER',u:'истёк',x:1},
+ {c:'BIOCOMING',u:'истёк',x:1},
+ {c:'GIFTDAY1226',u:'истёк',x:1},
+ {c:'DLSJINGLE25',u:'истёк',x:1},
+ {c:'PEACEFUL24DLS',u:'истёк',x:1},
+ {c:'2025LOVEDAD',u:'истёк',x:1},
+ {c:'2025LOVEMOM',u:'истёк',x:1},
+ {c:'HNBSSIGALLKOR',u:'истёк',x:1}
+];
+
+/* ================= УТИЛИТЫ ================= */
+const $=id=>document.getElementById(id);
+function fmt(n){return Math.round(n).toLocaleString('ru-RU');}
+function fmtT(sec){
+  const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.round(sec%3600/60);
+  return (d?d+' д ':'')+(h?h+' ч ':'')+(m?m+' мин':'')||'0 мин';
+}
+function tierBadge(t){const cls={S:'t-S','S-':'t-Sm',A:'t-A',B:'t-B',C:'t-C',D:'t-D',F:'t-F',NEW:'t-Sm'}[t]||'t-C';
+  return '<span class="tier '+cls+'">'+(t==='NEW'?'NEW':t)+'</span>';}
+
+/* ================= НАВИГАЦИЯ ================= */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('section.tab').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  $('tab-'+b.dataset.t).classList.add('on');
+  window.scrollTo(0,0);
+});
+
+/* ================= ГЕРОИ ================= */
+let fb='Все', fr='';
+const FAVKEY='dls_favs_v2';
+let favs=[];try{favs=JSON.parse(localStorage.getItem(FAVKEY)||'[]')}catch(e){favs=[]}
+function saveFavs(){try{localStorage.setItem(FAVKEY,JSON.stringify(favs))}catch(e){}}
+function renderHeroes(){
+  const q=($('hq').value||'').toLowerCase();
+  const ft=$('htier').value;
+  const favOnly=$('favOnly')&&$('favOnly').checked;
+  const ord={'—':0.5,NEW:-1,S:0,'S-':1,A:2,B:3,C:4,D:5,F:6};
+  const rows=HEROES.filter(h=>(fb==='Все'||h.b===fb)&&(!ft||h.tier===ft)&&
+    (!fr||((h.role||'')+' '+(h.rt||[]).join(' ')).toLowerCase().includes(fr))&&
+    (!favOnly||favs.includes(h.id))&&
+    (!q||h.n.toLowerCase().includes(q)||(h.en||'').toLowerCase().includes(q)||(h.ep||'').toLowerCase().includes(q)))
+    .sort((a,b)=>((ord[a.tier]??9)-(ord[b.tier]??9))||a.b.localeCompare(b.b,'ru')||a.n.localeCompare(b.n,'ru'));
+  const cnt=$('heroCount');if(cnt)cnt.textContent='Показано: '+rows.length+' из '+HEROES.length;
+  const list=$('heroList');
+  if(!rows.length){list.innerHTML='<p class="mut">Ничего не найдено.</p>';return;}
+  list.innerHTML=rows.map(h=>'<div class="hero hclick" data-id="'+h.id+'"><div class="top">'+tierBadge(h.tier)+
+    '<span class="nm">'+h.n+'</span><span class="br '+h.b+'">'+h.b+(h.bs==='c'?' ≈':'')+'</span>'+
+    (h.rar?'<span class="mut sm">'+h.rar+'</span>':'')+
+    '<button class="fav'+(favs.includes(h.id)?' on':'')+'" data-fav="'+h.id+'" title="В избранное">'+(favs.includes(h.id)?'★':'☆')+'</button></div>'+
+    (h.en?'<div class="meta">В игре: '+h.en+(h.ep&&h.ep!=='—'?' · «'+h.ep+'»':'')+'</div>':'')+
+    (h.role?'<div class="meta">Роль: '+h.role+'</div>':'')+
+    (h.note?'<div class="note">'+h.note+'</div>':'')+
+    (h.ord?'<div class="meta">Порядок прокачки скиллов: '+h.ord+'</div>':'')+
+    (!h.ord&&h.pr?'<div class="meta">Порядок прокачки скиллов: '+h.pr+' <span class="mut sm">(авто — оценка по описаниям)</span></div>':'')+
+    (h.sk&&h.sk.length?'<div class="meta sm">🛡 '+h.sk.length+' скилла — нажмите на карточку</div>':'')+'</div>').join('');
+}
+$('hq').oninput=renderHeroes;
+$('htier').onchange=renderHeroes;
+if($('favOnly'))$('favOnly').onchange=renderHeroes;
+document.querySelectorAll('.fb').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.fb').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); fb=b.dataset.b; renderHeroes();
+});
+document.querySelectorAll('.rf').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.rf').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); fr=b.dataset.r; renderHeroes();
+});
+$('heroList').addEventListener('click',e=>{
+  const fv=e.target.closest('[data-fav]');
+  if(fv){const id=+fv.dataset.fav;const i=favs.indexOf(id);if(i>=0)favs.splice(i,1);else favs.push(id);saveFavs();renderHeroes();return;}
+  const card=e.target.closest('.hclick');
+  if(card)openHero(+card.dataset.id);
+});
+
+/* ---- Карточка героя (модальное окно) ---- */
+function openHero(id){
+  const h=HEROES.find(x=>x.id===id);if(!h)return;
+  const pr=h.ord||h.pr||'';
+  const sk=(h.sk||[]).map((s,i)=>{const p=pr.split('-').indexOf(String(i+1))+1;
+    return '<div class="sk"><b>'+(i+1)+'. '+s[0]+'</b>'+(p>0&&pr?' <span class="chip">качать '+p+'-м</span>':'')+'<p class="sm">'+s[1]+'</p></div>';}).join('');
+  const rt=(h.rt||[]).map(r=>'<span class="chip">'+r+'</span>').join('');
+  $('heroModalCard').innerHTML=
+    '<button class="mclose" id="mclose">✕</button>'+
+    '<div class="top">'+tierBadge(h.tier)+'<span class="nm">'+h.n+'</span><span class="br '+h.b+'">'+h.b+(h.bs==='c'?' ≈':'')+'</span></div>'+
+    '<p class="mut sm">'+(h.en||'')+(h.ep&&h.ep!=='—'?' · «'+h.ep+'»':'')+(h.rar?' · '+h.rar:'')+(h.f&&h.f!=='—'?' · фракция: '+h.f:'')+'</p>'+
+    (rt?'<div class="chips">'+rt+'</div>':'')+
+    (h.note?'<div class="note">'+h.note+'</div>':'')+
+    (h.ord?'<div class="meta">Порядок прокачки скиллов: '+h.ord+'</div>':'')+
+    (!h.ord&&h.pr?'<div class="meta">Порядок прокачки скиллов: '+h.pr+' <span class="mut sm">(авто — оценка по описаниям скиллов)</span></div>':'')+
+    (sk?'<h3 class="skh">Скиллы</h3>'+sk:'<p class="mut sm">Данных о скиллах в клиентной базе нет.</p>')+
+    '<p class="mut sm">Источник: клиентная база wiki.doomsday-platform.ru + тир-листы сообщества (декабрь 2026).</p>';
+  $('heroModal').classList.add('on');
+  document.body.style.overflow='hidden';
+}
+function closeHero(){$('heroModal').classList.remove('on');document.body.style.overflow='';}
+$('heroModal').addEventListener('click',e=>{if(e.target.id==='heroModal')closeHero();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeHero();});
+$('heroModalCard').addEventListener('click',e=>{if(e.target.id==='mclose')closeHero();});
+
+/* ---- Конструктор связок ---- */
+function goalMatch(w, goal){
+  /* цель совпадает, если какой-то токен «Где» совпадает с ней или начинается с неё */
+  const g=goal.toLowerCase();
+  return w.toLowerCase().split(/[\/,]/).map(s=>s.trim()).some(t=>t===g||t.startsWith(g+' ')||t.startsWith(g+'('));
+}
+let pb='Все', phero='';
+function renderPairBuilder(){
+  const goal=($('pairGoal').value||'').toLowerCase();
+  phero=($('pairHero')&&$('pairHero').value)||'';
+  const rows=PAIRS.filter(p=>(pb==='Все'||p.b===pb)&&(!goal||goalMatch(p.w,goal))&&
+    (!phero||p.l===phero||p.a===phero));
+  const el=$('pairBuilder');
+  if(!rows.length){el.innerHTML='<p class="mut">Под такие условия связок нет — смените ветку, героя или цель.</p>';return;}
+  el.innerHTML=rows.map(p=>'<div class="hero"><div class="top"><span class="nm">'+p.l+' + '+p.a+'</span>'+
+    '<span class="br '+p.b+'">'+p.b+'</span>'+tierBadge(p.t)+'<span class="mut sm">'+p.w+'</span></div>'+
+    (p.why?'<div class="note">'+p.why+'</div>':'')+
+    (p.pl?'<p class="sm" style="color:#3d9a50"><b>Плюсы:</b></p><ul class="sm" style="color:#3d9a50">'+p.pl.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+
+    (p.mi?'<p class="sm" style="color:#c0392b"><b>Минусы:</b></p><ul class="sm" style="color:#c0392b">'+p.mi.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+
+    '</div>').join('');
+}
+function renderPairTable(){
+  const phero2=($('pairHero')&&$('pairHero').value)||'';
+  const rows=PAIRS.filter(p=>!phero2||p.l===phero2||p.a===phero2);
+  $('pairTable').innerHTML='<tr><th>Лидер</th><th>Помощник</th><th>Ветка</th><th>Тир</th><th>Где</th><th>Почему работает</th><th>Плюсы / минусы</th></tr>'+
+    rows.map(p=>'<tr><td><b>'+p.l+'</b></td><td>'+p.a+(p.dl?' <span class="mut sm">(≈)</span>':'')+'</td><td><span class="br '+p.b+'">'+p.b+'</span></td><td class="sc">'+tierBadge(p.t)+'</td><td>'+p.w+'</td><td class="sm">'+(p.why||'')+'</td>'+
+    '<td class="sm">'+(p.pl?'<b style="color:#3d9a50">+</b> '+p.pl.join('; ')+'<br>':'')+(p.mi?'<b style="color:#c0392b">−</b> '+p.mi.join('; '):'')+'</td></tr>').join('');
+}
+function fillPairHeroSelect(){
+  const sel=$('pairHero');if(!sel)return;
+  const names=new Set();PAIRS.forEach(p=>{names.add(p.l);names.add(p.a);});
+  const ord={'NEW':-1,S:0,'S-':1,A:2,B:3,C:4,D:5,F:6,'—':7};
+  const opts=[...names].sort((a,b)=>{
+    const ha=HEROES.find(h=>h.n===a)||{},hb=HEROES.find(h=>h.n===b)||{};
+    return ((ord[ha.tier]??9)-(ord[hb.tier]??9))||a.localeCompare(b,'ru');
+  });
+  sel.innerHTML='<option value="">Любой герой</option>'+opts.map(n=>'<option>'+n+'</option>').join('');
+}
+document.querySelectorAll('.pfb').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.pfb').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); pb=b.dataset.pb; renderPairBuilder();
+});
+if($('pairGoal'))$('pairGoal').onchange=renderPairBuilder;
+if($('pairHero'))$('pairHero').onchange=()=>{renderPairBuilder();renderPairTable();};
+fillPairHeroSelect();
+renderPairBuilder();
+renderPairTable();
+
+/* ---- Конструктор своей пачки: лидер + до 2 помощников ---- */
+const TG_RU={garrison:'гарнизонные скиллы',rally:'сборы',gather:'сбор ресурсов',heal:'лечение',shield:'щиты',rage:'доп. ярость',silence:'безмолвие',speed:'скорость марша',aoe:'урон по площади',counter:'ответный урон',nuke:'мощный актив'};
+function fillSquadSelects(){
+  ['sqL','sqH1','sqH2'].forEach(id=>{
+    const sel=$(id);if(!sel)return;
+    const keep=sel.value;
+    const ord={'NEW':-1,S:0,'S-':1,A:2,B:3,C:4,D:5,F:6,'—':7};
+    const hs=[...HEROES].filter(h=>h.sk&&h.sk.length).sort((a,b)=>((ord[a.tier]??9)-(ord[b.tier]??9))||a.n.localeCompare(b.n,'ru'));
+    const first='<option value="">'+({sqL:'— Лидер —',sqH1:'— Помощник 1 —',sqH2:'— Помощник 2 (не обязателен) —'})[id]+'</option>';
+    sel.innerHTML=first+hs.map(h=>'<option value="'+h.id+'">'+h.n+' ('+h.b+', '+(h.tier==='—'?'без тира':h.tier)+')</option>').join('');
+    if(keep)sel.value=keep;
+  });
+}
+function analyzeSquad(){
+  const out=$('sqOut');if(!out)return;
+  const L=HEROES.find(h=>h.id==+($('sqL').value||0));
+  const H1=HEROES.find(h=>h.id==+($('sqH1').value||0));
+  const H2=HEROES.find(h=>h.id==+($('sqH2').value||0));
+  const goal=$('sqGoal')?$('sqGoal').value:'Поле';
+  if(!L){out.innerHTML='<p class="mut">Выберите лидера — от его ветки зависят войска марша и то, чьи баффы сработают.</p>';return;}
+  const hs=[H1,H2].filter(Boolean);
+  const plus=[],minus=[];
+  const has=k=>hs.concat([L]).filter(h=>(h.tg||[]).includes(k));
+  /* ветки */
+  const same=hs.filter(h=>h.b===L.b), diff=hs.filter(h=>h.b!==L.b&&h.b!=='Смешанная');
+  if(hs.length&&same.length===hs.length)plus.push('<b>'+L.b+':</b> вся пачка одной ветки — баффы помощников полностью работают на марш, войска помощников совместимы');
+  else same.forEach(h=>plus.push('<b>'+h.n+':</b> баффает «'+h.b+'» — совпадает с веткой лидера, усиление не простаивает'));
+  diff.forEach(h=>{
+    const uni=(h.tg||[]).filter(t=>['rage','speed','heal','shield','silence'].includes(t)).map(t=>TG_RU[t]);
+    if(uni.length)minus.push('<b>'+h.n+':</b> баффы на «'+h.b+'» в марше «'+L.b+'» простаивают, но работают: '+uni.join(', '));
+    else minus.push('<b>'+h.n+':</b> баффы нацеленны на «'+h.b+'», а в марше войска «'+L.b+'» — усиление теряется');
+  });
+  /* ярость и актив */
+  const rg=has('rage');
+  if(rg.length>=2)plus.push('Двойная генерация ярости ('+rg.map(h=>h.n).join(', ')+') — активные скиллы выходят почти без паузы');
+  else if(rg.length===1)plus.push('<b>'+rg[0].n+':</b> доп. ярость ускоряет актив скилла лидера');
+  /* живучесть */
+  const live=has('heal').concat(has('shield'));
+  if(live.length)plus.push('Живучесть: '+[...new Set(live.map(h=>h.n))].join(', ')+' — '+(has('heal').length?'лечение ':'')+(has('shield').length?'щиты':''));
+  else if(goal!=='Сбор')minus.push('Никто не лечит и не ставит щиты — на затяжных сборах пачка проседает');
+  /* контроль и урон */
+  if(has('silence').length)plus.push('Контроль: безмолвие отключает скиллы врага на несколько секунд');
+  if(has('aoe').length>=2)plus.push('Урон по площади у двух героев — выкашивает строй');
+  if(has('counter').length)plus.push('Ответный урон ('+has('counter').map(h=>h.n).join(', ')+') наказывает атакующих');
+  if(goal==='Поле'&&!has('nuke').length&&!has('aoe').length)minus.push('Нет мощного актива или урона по площади — в поле может не хватить урона');
+  /* цель */
+  if(goal==='Гарнизон'){
+    if(has('garrison').length<2)minus.push('Мало героев с гарнизонными скиллами — берите тех, у кого «в гарнизоне» в описании');
+    if(!has('heal').length&&!has('shield').length)minus.push('В гарнизоне без лечения/щитов долго не простоять');
+  }
+  if(goal==='Сбор (атака)'){
+    /* сбор = ралли-атака: марш альянса на чужую базу/точку */
+    if(!has('nuke').length&&!has('aoe').length)minus.push('В ралли-атаке нужен мощный актив или урон по площади');
+    if(!has('rally').length)minus.push('Ни у кого нет бонусов к ралли — герой типа Хэнка и таланты «Гарнизон/Оборона» усилят удар');
+    else plus.push('Бонусы к ралли: '+has('rally').map(h=>h.n).join(', '));
+    if(has('gather').length&&!has('nuke').length)minus.push('В боевое ралли попали сборщики ресурсов — они слабы в бою, меняйте состав');
+  }
+  if(goal==='Сбор ресурсов'){
+    if(!has('gather').length&&!has('speed').length)minus.push('Нет героев на сбор ресурсов или скорость марша — рейсы медленнее');
+    else plus.push('Скорость марша/сбор усилены — рейсы быстрее');
+    if(has('nuke').length&&!has('gather').length)minus.push('Боевые герои в ресурсном марше — их место в поле или гарнизоне');
+  }
+  if(goal==='Гарнизон'&&!has('garrison').length&&!has('heal').length)minus.push('Состав не гарнизонный — для обороны подберите Виктора, Тандера, Бойда');
+  /* дубли */
+  if(hs.length===2&&H1.b===H2.b&&H1.b!==L.b&&H1.b!=='Смешанная')minus.push('Оба помощника ветки «'+H1.b+'» — двойная потеря целевых баффов');
+  const score=plus.length-minus.length;
+  const verdict=hs.length===0?'Пачка без помощников — только актив и статы лидера.':score>=2?'<b style="color:#3d9a50">Сильная пачка</b> — синергии больше, чем дыр.':score===1?'<b>Рабочий вариант</b> — но есть что подтянуть.':'<b style="color:#c0392b">Есть риски</b> — часть баффов или живучести теряется.';
+  out.innerHTML='<div class="card"><div class="top"><span class="nm">'+L.n+'</span><span class="br '+L.b+'">'+L.b+'</span>'+
+    (hs.map(h=>'<span class="br '+h.b+'">+ '+h.n+'</span>').join(''))+'</div>'+
+    '<p>'+verdict+'</p>'+
+    (plus.length?'<p class="sm" style="color:#3d9a50"><b>Плюсы пачки:</b></p><ul class="sm" style="color:#3d9a50">'+plus.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+
+    (minus.length?'<p class="sm" style="color:#c0392b"><b>Минусы пачки:</b></p><ul class="sm" style="color:#c0392b">'+minus.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+
+    '<p class="sm mut">Оценка автоматическая: по веткам, ролям и описаниям скиллов. Контр-пик противника не учитывается.</p></div>';
+}
+fillSquadSelects();
+['sqL','sqH1','sqH2','sqGoal'].forEach(id=>{if($(id))$(id).onchange=analyzeSquad;});
+analyzeSquad();
+const COUNTER={'Пехота':'пехота сильна против райдеров','Райдеры':'райдеры сильны против стрелков','Стрелки':'стрелки сильны против пехоты','Смешанная':'кросс-ветка — гибкая защита от контр-пика'};
+
+/* ---- Ежедневный чек-лист ---- */
+const DAILY=['Ежедневные задания — 100 очков активности','Радиостанция: принять все передачи','Охота на зомби — списать всю выносливость','Марши на сбор ресурсов (все слоты)','Помощь союзникам (кнопка «Помощь»)','Пожертвования в технологии альянса','Разведка и секретные миссии','Арена: бесплатные попытки','Использовать ускорения стройки (не копить)','Босс альянса / зомби-босс (по расписанию)','Магазин: недельные фрагменты героев','Приключения: Z-вирус и Тропа памяти'];
+const DKEY='dls_daily_v1';
+let daily={done:[]};try{daily=JSON.parse(localStorage.getItem(DKEY)||'{"done":[]}')}catch(e){}
+const today=new Date().toISOString().slice(0,10);
+if(daily.day!==today){daily={day:today,done:[]};}
+function saveDaily(){try{localStorage.setItem(DKEY,JSON.stringify(daily))}catch(e){}}
+function renderDaily(){
+  const el=$('dailyList');if(!el)return;
+  const done=daily.done.length;
+  el.innerHTML='<div class="bar" style="margin:6px 0"><div class="c-rng" style="width:'+Math.round(done/DAILY.length*100)+'%"></div></div>'+
+    '<p class="sm mut">Выполнено '+done+' из '+DAILY.length+' (сброс в 0:00 по серверу)</p>'+
+    DAILY.map((t,i)=>'<label class="dchk"><input type="checkbox" data-d="'+i+'"'+(daily.done.includes(i)?' checked':'')+'> '+t+'</label>').join('');
+}
+$('dailyList').addEventListener('change',e=>{
+  const i=+e.target.dataset.d;if(isNaN(i))return;
+  if(e.target.checked){if(!daily.done.includes(i))daily.done.push(i);}
+  else daily.done=daily.done.filter(x=>x!==i);
+  saveDaily();renderDaily();
+});
+if($('dailyReset'))$('dailyReset').onclick=()=>{daily={day:today,done:[]};saveDaily();renderDaily();};
+renderDaily();
+
+/* ---- Наверх ---- */
+const toTop=$('toTop');
+window.addEventListener('scroll',()=>{toTop.classList.toggle('on',window.scrollY>400)},{passive:true});
+toTop.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+
+/* ================= СВЯЗКИ ================= */
+/* таблица и карточки рендерятся выше: renderPairTable() / renderPairBuilder() */
+
+/* ================= ТАЛАНТЫ ================= */
+$('talentList').innerHTML=TALENTS.map(t=>'<div class="card"><h3>'+t.t+'</h3><p class="sm">'+t.d+'</p></div>').join('');
+
+/* ================= ТАБЛИЦА МАРША ================= */
+$('marchTable').innerHTML='<table><tr><th>Штаб</th><th>Войск в марше</th><th>Слотов марша</th><th>Гарнизон</th></tr>'+
+ Object.entries(MARCH).map(([l,v])=>'<tr><td class="sc">'+l+'</td><td class="sc">'+fmt(v[0])+'</td><td class="sc">'+v[1]+'</td><td class="sc">'+fmt(v[2])+'</td></tr>').join('')+'</table>';
+
+/* ================= КОДЫ ================= */
+$('codeList').innerHTML='<h3>Активные (вводите как есть — регистр важен)</h3>'+
+ CODES.filter(c=>!c.x).map(c=>'<div class="card sm" style="padding:10px 14px"><span class="code">'+c.c+'</span> — '+c.u+(c.s?'<p class="sm mut" style="margin:4px 0 0">'+c.s+'</p>':'')+'</div>').join('')+
+ '<h3 style="margin-top:18px">Архив (истёкшие — не тратить время)</h3><p class="sm mut">Коды живут 1–3 недели и часто привязаны к ивентам и коллаборациям. История ниже — чтобы не вводить мёртвые коды из старых постов.</p>'+
+ '<div class="grid g3">'+CODES.filter(c=>c.x).map(c=>'<div class="card sm" style="padding:8px 12px;opacity:.6"><span class="code">'+c.c+'</span> — '+c.u+'</div>').join('')+'</div>';
+
+/* ================= КАЛЬК: МАРШ ================= */
+const TYPES=[['inf','Пехота','c-inf'],['rid','Райдеры','c-rid'],['rng','Стрелки','c-rng'],['veh','Транспорт','c-veh']];
+const CLS={inf:'c-inf',rid:'c-rid',rng:'c-rng',veh:'c-veh'};
+(function initMarch(){
+  const sel=$('m_hq');
+  for(let i=1;i<=25;i++)sel.add(new Option('Штаб '+i,i));
+  sel.value=15;
+  $('m_rows').innerHTML=TYPES.map(t=>'<div class="frow"><label>'+t[1]+'</label><input type="number" id="m_'+t[0]+'" value="0" min="0"> <select id="mt_'+t[0]+'">'+[1,2,3,4,5,6].map(x=>'<option value="'+x+'">Т'+x+'</option>').join('')+'</select></div>').join('');
+  document.querySelectorAll('#m_rows input,#m_rows select').forEach(e=>e.addEventListener('input',()=>{marchCalc();syncLoad();}));
+  sel.onchange=()=>{marchCalc();syncLoad();};
+})();
+function marchCalc(){
+  const hq=+$('m_hq').value,[size,slots,garr]=MARCH[hq];
+  let tot=0,might=0,load=0;const parts=[];
+  for(const[t]of TYPES){
+    const cnt=+$('m_'+t).value||0,tier=+$('mt_'+t).value||1;
+    if(cnt>0){tot+=cnt;might+=cnt*MIGHT[tier];load+=cnt*CAP[t][tier-1];}
+  }
+  for(const[t]of TYPES){
+    const cnt=+$('m_'+t).value||0;
+    if(cnt>0&&tot>0)parts.push('<div class="'+CLS[t]+'" style="width:'+Math.round(cnt/tot*100)+'%"></div>');
+  }
+  const over=tot>size?'<span style="color:var(--bad)">Превышение на '+fmt(tot-size)+' — игра не даст выйти в марш!</span>':'<span style="color:var(--ok)">Всё в порядке, ещё '+fmt(size-tot)+' свободно</span>';
+  $('m_out').innerHTML=
+   'Лимит штаба '+hq+': <b>'+fmt(size)+'</b> войск, слотов: <b>'+slots+'</b>, гарнизон: <b>'+fmt(garr)+'</b><br>'+
+   'Введено: <b>'+fmt(tot)+'</b> — '+over+'<br>'+
+   'Мощь отряда: <b>'+fmt(might)+'</b> · Груз для сбора: <b>'+fmt(load)+'</b>'+
+   (tot?'<div class="bar">'+parts.join('')+'</div><div class="legend"><i class="c-inf"></i>пехота<i class="c-rid"></i>райдеры<i class="c-rng"></i>стрелки<i class="c-veh"></i>транспорт</div>':'');
+}
+function syncLoad(){
+  const l=$('g_load');
+  if(!l.dataset.manual){let load=0;
+    for(const[t]of TYPES){const cnt=+$('m_'+t).value||0,tier=+$('mt_'+t).value||1;if(cnt)load+=cnt*CAP[t][tier-1];}
+    l.value=Math.round(load);}
+  gatherCalc();
+}
+marchCalc();
+
+/* ================= КАЛЬК: СБОР ================= */
+function gatherCalc(){
+  const load=+$('g_load').value||0;
+  const rate=(+$('g_rate').value||0)*($('g_boost').checked?1.5:1);
+  const tile=+$('g_tile').value||0;
+  const o=$('g_out');
+  if(!load||!rate){o.innerHTML='Заполните поля — посчитаю время рейса. Груз подставится из калькулятора «Состав марша» выше.';return;}
+  const amount=tile?Math.min(load,tile):load;
+  const sec=amount/rate*3600;
+  o.innerHTML='Домой привезёт: <b>'+fmt(amount)+'</b>'+(tile&&tile<load?' (тайл закончится, часть груза вернётся пустой)':'')+'<br>'+
+   'Время сбора: <b>'+fmtT(sec)+'</b> (при скорости '+fmt(rate)+'/ч)';
+}
+['g_load','g_rate','g_tile'].forEach(id=>$(id).addEventListener('input',gatherCalc));
+$('g_boost').onchange=gatherCalc;
+$('g_load').addEventListener('input',()=>{$('g_load').dataset.manual=1;});
+
+/* ================= КАЛЬК: ШТАБ ================= */
+(function initHQ(){
+  const f=$('b_from'),t=$('b_to');
+  for(let i=1;i<=25;i++){f.add(new Option(i,i));t.add(new Option(i,i));}
+  f.value=10;t.value=15;
+  f.onchange=()=>{if(+t.value<=+f.value)t.value=Math.min(25,+f.value+1);hqCalc();};
+  t.onchange=hqCalc;
+  $('b_spd').oninput=hqCalc;
+  $('b_help').onchange=hqCalc;
+})();
+function hqCalc(){
+  const f=+$('b_from').value,t=+$('b_to').value;
+  const spd=(+$('b_spd').value||0)/100,help=$('b_help').checked;
+  const o=$('b_out'),tb=$('b_table');
+  if(t<=f){o.innerHTML='Выберите целевой уровень выше текущего.';tb.innerHTML='';return;}
+  let F=0,S=0,T=0,rows='';
+  for(let l=f+1;l<=t;l++){
+    const[c,st,tm]=HQCOST[l];F+=c;S+=st;
+    let te=tm*(1-spd);if(help)te=Math.max(60,te-28*60);T+=te;
+    rows+='<tr><td class="sc">'+l+'</td><td class="sc">'+fmt(c)+'</td><td class="sc">'+(st?fmt(st):'—')+'</td><td class="sc">'+fmtT(tm)+'</td><td class="sc">'+fmtT(te)+'</td></tr>';
+  }
+  let raw=0;for(let l=f+1;l<=t;l++)raw+=HQCOST[l][2];
+  o.innerHTML='Улучшение штаба <b>'+f+' → '+t+'</b>:<br>'+
+   '🍖 Еда: <b>'+fmt(F)+'</b> · 🪵 Дерево: <b>'+fmt(F)+'</b> · ⚙️ Сталь: <b>'+fmt(S)+'</b><br>'+
+   '⏱️ Время: <b>'+fmtT(T)+'</b>'+(spd>0||help?' <span class="mut sm">(без бонусов '+fmtT(raw)+')</span>':'');
+  tb.innerHTML='<table><tr><th>Ур.</th><th>Еда = Дерево</th><th>Сталь</th><th>Чистое время</th><th>С бонусами</th></tr>'+rows+'</table>'+
+   '<p class="sm mut">Затраты еды и дерева на штаб всегда равны. Какие здания обязательны перед следующим уровнем — смотрите «Гайды → Экономика».</p>';
+}
+hqCalc();
+
+/* ================= КАЛЬК: ГЕРОИ ================= */
+const BADGES={2:3,3:9,4:31,5:150,6:375};
+const FRAGS={'Легендарный':680,'Элитный':440,'Коллаборация':1360};
+(function initHero(){
+  const s1=$('h_s1'),s2=$('h_s2');
+  for(let i=1;i<=6;i++){
+    s1.add(new Option('Ранг '+i+(i===1?' (старт)':' ('+BADGES[i]+' значк.)'),i));
+    s2.add(new Option('Ранг '+i,i));
+  }
+  s1.value=1;s2.value=4;
+  ['h_rar','h_s1','h_s2','h_day'].forEach(id=>$(id).onchange=heroCalc);
+})();
+function heroCalc(){
+  const s1=+$('h_s1').value,s2=+$('h_s2').value,rar=$('h_rar').value,day=+$('h_day').value;
+  const o=$('h_out');
+  if(s2<=s1){o.innerHTML='Выберите целевую звезду выше текущей.';return;}
+  let need=0;for(let s=s1+1;s<=s2;s++)need+=BADGES[s];
+  o.innerHTML='Значков на <b>ранг '+s1+' → '+s2+'</b>: <b>'+fmt(need)+'</b><br>'+
+   (s2>=4?'<b>Ранг 4</b> откроет все 4 скилла. ':'')+(s2>=6?'<b>Ранг 6</b> откроет все таланты. ':'')+
+   'Фрагментов скиллов на полное пробуждение ('+rar.toLowerCase()+'): <b>'+fmt(FRAGS[rar])+'</b>'+
+   (day?'<br>При '+day+' фраг./день полное пробуждение займёт ≈ <b>'+fmt(FRAGS[rar]/day)+' дн.</b>':'');
+}
+heroCalc();
+
+/* ================= КАЛЬК: КОНТР-ПИК ================= */
+function cp(){
+  let i=+$('e_inf').value,r=+$('e_rid').value,g=+$('e_rng').value;
+  const sum=i+r+g||1;
+  i=Math.round(i/sum*100);r=Math.round(r/sum*100);g=100-i-r;
+  $('e_iv').textContent=i+'%';$('e_rv').textContent=r+'%';$('e_nv').textContent=g+'%';
+  const mi=g,mr=i,mg=r; /* стрелки контрят пехоту, пехота — райдеров, райдеры — стрелков */
+  $('e_out').innerHTML='Рекомендуемый состав:<div class="bar">'+
+   '<div class="c-rng" style="width:'+mi+'%"></div><div class="c-inf" style="width:'+mr+'%"></div><div class="c-rid" style="width:'+mg+'%"></div></div>'+
+   '🏹 Стрелки <b>'+mi+'%</b> (контрят пехоту) · 🛡️ Пехота <b>'+mr+'%</b> (контрит райдеров) · 🐎 Райдеры <b>'+mg+'%</b> (контрят стрелков)'+
+   '<br><span class="mut sm">Треугольник: Пехота ▸ Райдеры ▸ Стрелки ▸ Пехота. Транспорт в PvP не брать — только сбор. Точный множитель контр-пика игрой не раскрывается, это качественная рекомендация.</span>';
+}
+['e_inf','e_rid','e_rng'].forEach(id=>$(id).addEventListener('input',cp));
+cp();
+
+/* ================= КАЛЬК: УСКОРЕНИЯ ================= */
+function spCalc(){
+  const min=(+$('s_d').value||0)*1440+(+$('s_h').value||0)*60+(+$('s_m').value||0);
+  const o=$('s_out');
+  if(!min){o.innerHTML='Введите время.';return;}
+  let rem=min;
+  const take=v=>{const n=Math.floor(rem/v);rem-=n*v;return n;};
+  const h8=take(480),h1=take(60),m30=take(30),m5=take(5),m1=take(1);
+  const gems=Math.round(min*80/30);
+  o.innerHTML='Итого: <b>'+fmt(min)+'</b> мин ('+fmtT(min*60)+')<br>'+
+   'В предметах: <b>'+h8+'</b>×8ч + <b>'+h1+'</b>×1ч + <b>'+m30+'</b>×30м + <b>'+m5+'</b>×5м + <b>'+m1+'</b>×1м'+(rem>0?' (остаток '+Math.round(rem*60)+' сек)':'')+
+   '<br><span class="mut sm">≈ '+fmt(gems)+' кристаллов, если ускорять кристаллами (курс 30 мин = 80; невыгодно — ускорения копятся под ивенты бесплатно).</span>';
+}
+['s_d','s_h','s_m'].forEach(id=>$(id).addEventListener('input',spCalc));
+spCalc();
+
+/* ================= КАЛЬК: «ВЕРХОВНЫЙ КОМАНДУЮЩИЙ» ================= */
+const TC_CAP=100000000;
+const TC=[
+ {name:'Фаза 1 — ускорения',rows:[
+  {id:'tsp',label:'Ускорения, минут (1 день = 1440)',pts:250,hint:'250 очков за минуту'},
+  {id:'trp',label:'Рулетка премии, вращений',pts:5000},
+  {id:'tnf',label:'Изысканные напильники, шт.',pts:10800},
+  {id:'tvw',label:'Война за воду, единиц',pts:2000}]},
+ {name:'Фаза 2 — герои',rows:[
+  {id:'trl',label:'Рулетка удачи, вращений',pts:132000,hint:'самые жирные вращения'},
+  {id:'tss',label:'Обычные поиски героев',pts:1000},
+  {id:'tsa',label:'Расширенные поиски героев',pts:8000},
+  {id:'txp',label:'Опыт героя, единиц опыта',pts:0.02,hint:'1 очко за 50 ед. опыта'},
+  {id:'tbg',label:'Легендарные знаки героев',pts:20000},
+  {id:'tec',label:'Энерго-ядра, шт.',pts:15000}]},
+ {name:'Фаза 3 — тренировка',rows:[
+  {id:'tt1',label:'Тренировка Т1, юнитов',pts:5},
+  {id:'tt2',label:'Тренировка Т2, юнитов',pts:34,est:1},
+  {id:'tt3',label:'Тренировка Т3, юнитов',pts:63,est:1},
+  {id:'tt4',label:'Тренировка Т4, юнитов',pts:92,est:1},
+  {id:'tt5',label:'Тренировка Т5, юнитов',pts:121,est:1},
+  {id:'tt6',label:'Тренировка Т6 (в т.ч. переобучение Т4→Т6)',pts:150},
+  {id:'tst',label:'Выносливость в «Исследовании пустоши»',pts:5500}]},
+ {name:'Фаза 4 — транспорт и охота',rows:[
+  {id:'tve',label:'Сила транспорта, единиц мощи',pts:150},
+  {id:'tsw',label:'Стрелы, шт.',pts:15000},
+  {id:'tmt',label:'Магические билеты, шт.',pts:12700},
+  {id:'tcm',label:'Коллективные разумы, шт.',pts:9000,est:1,hint:'3600–14400 в зависимости от уровня'},
+  {id:'tzb',label:'Убийства зомби, шт.',pts:3450,est:1,hint:'300–6600 в зависимости от уровня'}]},
+ {name:'Фаза 5 — снаряжение',rows:[
+  {id:'ttr',label:'Отслеживание вооружения, шт.',pts:55000},
+  {id:'tch',label:'Чипы отточки вооружения, шт.',pts:38000},
+  {id:'tst2',label:'Сталь снаряжения, ед.',pts:2000},
+  {id:'tcl',label:'Ткань снаряжения, ед.',pts:200},
+  {id:'tpo',label:'Поликарбонаты/полимеры (сила детали), шт.',pts:911250,est:1,hint:'до 911 250 очков за единицу'},
+  {id:'tam',label:'Карты арсенала, шт.',pts:12000},
+  {id:'tge',label:'Собранные самоцветы, шт.',pts:360}]},
+ {name:'Фаза 6 — финал',rows:[
+  {id:'tsp6',label:'Ускорения, минут (1 день = 1440)',pts:200,hint:'дешевле, чем в фазе 1!'}]}
+];
+let tcPhase=0;
+const tcVals={};
+(function initTC(){
+  $('tc_phases').innerHTML=TC.map((p,i)=>'<button class="fb'+(i===0?' on':'')+'" data-p="'+i+'">'+p.name.replace(' — ','<br>')+'</button>').join('');
+  document.querySelectorAll('#tc_phases .fb').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#tc_phases .fb').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); tcPhase=+b.dataset.p; tcRender();
+  });
+  tcRender();
+})();
+function tcRender(){
+  const p=TC[tcPhase];
+  $('tc_rows').innerHTML=p.rows.map(r=>{
+    const v=tcVals[r.id]||'';
+    return '<div class="frow"><label>'+r.label+(r.est?' ≈':'')+'</label><input type="number" id="'+r.id+'" value="'+v+'" min="0" placeholder="0">'+
+    (r.hint?' <span class="sm mut">'+r.hint+'</span>':'')+'</div>';
+  }).join('');
+  p.rows.forEach(r=>{const el=$(r.id);el.oninput=()=>{tcVals[r.id]=el.value;tcCalc();};});
+  tcCalc();
+}
+function tcCalc(){
+  const p=TC[tcPhase];
+  let sub=0;
+  const lines=p.rows.filter(r=>+tcVals[r.id]>0).map(r=>{
+    const q=+tcVals[r.id]||0,pts=q*r.pts;sub+=pts;
+    return '<span class="sm mut">'+(r.est?'≈ ':'')+fmt(q)+' × '+fmt(r.pts)+' = '+fmt(pts)+'</span>';
+  });
+  let total=0;
+  TC.forEach((ph,i)=>{ph.rows.forEach(r=>{total+=(i===tcPhase?sub:(+tcVals[r.id]||0)*r.pts);});});
+  const capPct=Math.min(100,total/TC_CAP*100);
+  $('tc_out').innerHTML='Очки в этой фазе: <b>'+fmt(sub)+'</b>'+(lines.length?'<br>'+lines.join(' · '):'')+
+   '<br>Всего по всем фазам: <b>'+fmt(total)+'</b> (кап в день: 100 млн)'+
+   '<div class="bar"><div style="width:'+capPct+'%;background:var(--acc)"></div></div>'+
+   (total>=TC_CAP?'<span style="color:var(--bad)">Кап дня достигнут — лишнее не засчитается, растяните траты.</span>':'До капа дня: '+fmt(TC_CAP-total));
+}
+
+/* ================= ЗВЕРИ ================= */
+const BEAST_PAIRS=[
+ {l:'Конг',s:'Носорог',r:'Поле',e:'🌿 Природа',why:'Классика полевого зверя: Конг бьёт и держит удар, Носорог отдаёт свою атаку в скилл лидера и наследует чипы.',
+  pl:['Носорог — лучший помощник игры: не тратит легендарные фрагменты','На 9 тире Носорог обгоняет полностью качнутого элитного помощника','Чипы помощника наследуются лидеру (до 70% по исследованиям)'],
+  mi:['В чистом поле лишний урон от носорога не критичен — крит-помощник дал бы больше добивания'] },
+ {l:'Тигр',s:'Отати',r:'Поле',e:'🔥 Огонь',why:'Популярная полевая связка сообщества: Тигр наносит урон, Отати усиливает его скилл.',
+  pl:['Атака Отати конвертируется в урон скилла Тигра','Оба огонь — один комплект чипов, проще собрать сет'],
+  mi:['Нужен крит-бафер, иначе шанс крита проседает в мидгейме'] },
+ {l:'Носорог',s:'Дракон',r:'Поле',e:'⚙️ Физич.',why:'Вариант сообщества: Носорог лидером, Дракон поддержкой — экономный старт.',
+  pl:['Дешёвая связка для раннего поля','Носорог и лидером, и помощником — фрагменты не делятся между зверями'],
+  mi:['Носорог-лидер слабее профильных лидеров (Конг/Тигр/Кирин) на равных звёздах'] },
+ {l:'Бык (Undead)',s:'Отати',r:'Ралли',e:'⚙️ Физич.',why:'Ралли-стандарт: Бык создан под сборы, HP зверя растёт от размера ралли.',
+  pl:['Бык бьёт по гарнизону врага — то, что нужно на сборе базы','Большое ралли = огромный HP зверя','Физический тип без стихийных сюрпризов'],
+  mi:['В поле бесполезен: бонус только в сборах и гарнизоне','Нужен 5★ мозг, иначе скилл слабый'] },
+ {l:'Панголин',s:'Носорог',r:'Гарнизон',e:'🌿 Природа',why:'Гарнизон-стандарт: Панголин лидер обороны, Носорог даёт максимальное наследование.',
+  pl:['Панголин хочет и крит, и контратаку — наследование Носорога закрывает оба','HP зверя растёт от гарнизона — танкует все волны','Лучшая стена против вражеских сборов'],
+  mi:['Панголин в поле теряет весь гарнизонный бонус','Дорого: нужно два полных комплекта чипов (крит + контратака)'] },
+ {l:'Кирин',s:'Отати',r:'Поле / стрелки',e:'🔥 Огонь',why:'Топ среди легендарных: Кирин под стрелковые марши.',
+  pl:['Сильнейший легендарный лидер по отзывам сообщества','Крит-стихия усиливает стрелковые пачки','Отати наследует крит в скилл Кирину'],
+  mi:['Легендарные фрагменты идут только в него — дорого до мидгейма'] },
+ {l:'Pluto Jellyfish',s:'Краб',r:'Поле / райдеры',e:'💧 Вода',why:'№1 в рейтингах сообщества: комбо-стихия под райдерские пачки.',
+  pl:['Комбо-удары бьют несколько раз — идеальны с райдерами','Коррозия ослабляет врага перед ударом войск'],
+  mi:['Комбо требует много очков (850+) — вложения в правую руку'] },
+ {l:'Бык (Golden)',s:'Armoured Titan',r:'Ралли / гарнизон',e:'⚙️ Физич.',why:'Эндгейм-физика: второй физический зверь для чередования сборов и обороны.',
+  pl:['Полностью физический дуэт — чипы не конфликтуют по стихиям','Выдерживает длинные сборы за счёт HP от размера войск'],
+  mi:['Оба тянут легендарные фрагменты — конкуренция за фрагменты с Кириным'] },
+ {l:'Конг',s:'Отати',r:'Поле',e:'🌿 Природа',why:'Крит-вариант полевой классики: Отати даёт шанс крита в скилл Конга.',
+  pl:['Крит от Отати превращает скилл Конга в добивание','Проще по вложениям, чем Кирин'],
+  mi:['Проигрывает Конг+Носорог по живучести в затяжных маршах'] }
+];
+function renderBeastPairs(){
+  const el=$('beastPairs');if(!el)return;
+  el.innerHTML=BEAST_PAIRS.map(p=>'<div class="hero"><div class="top"><span class="nm">'+p.l+' + '+p.s+'</span>'+
+    '<span class="mut sm">'+p.e+'</span><span class="br" style="border-color:var(--acc);color:var(--acc)">'+p.r+'</span></div>'+
+    (p.why?'<div class="note">'+p.why+'</div>':'')+
+    '<p class="sm" style="color:#3d9a50"><b>Плюсы:</b></p><ul class="sm" style="color:#3d9a50">'+p.pl.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+
+    '<p class="sm" style="color:#c0392b"><b>Минусы:</b></p><ul class="sm" style="color:#c0392b">'+p.mi.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+
+    '</div>').join('');
+}
+const BEAST_CHIPS_WHO=[
+ ['Лидер поля (Конг/Тигр/Кирин)','Крит + урон крита','Мозг 5, позвоночник 5, правая рука 5, левая рука 4, правая нога 4, левая нога 3 (26★ база)','Левую руку качать последней: без шанса её проценты пустые'],
+ ['Помощник (Отати/Носорог)','Комбо или контратака — наследуются лидеру','Оба комплекта чипов помощника считаются для наследования','~850 очков на помощнике дают лидеру примерно 430–600 после наследования'],
+ ['Ралли (Бык Undead)','Крит + комбо','40★ цель: +10–11% урона на ключевых слотах','HP зверя растёт от размера ралли — вложения окупаются сильнее'],
+ ['Гарнизон (Панголин)','И крит, И контратака','40★, полный сет на каждом слоте','Единственный, кому нужны оба боевых шанса — стена бьёт ответкой'],
+ ['Левая рука у всех','Шанс крита / комбо / контратаки','Последняя в очереди прокачки','Ранняя прокачка левой руки — одна из 5 главных ошибок'],
+ ['Сеты («рамки»)','Одноимённые чипы = комплект','Полный комплект 5★ — цель эндгейма','Бонус сета идёт сверху статов слотов; не смешивать стихии']
+];
+function renderBeastChipsWho(){
+  const el=$('beastChipsWho');if(!el)return;
+  el.innerHTML='<tr><th>Кому</th><th>Что качать</th><th>Норма звёзд / слоты</th><th>Нюанс</th></tr>'+
+    BEAST_CHIPS_WHO.map(r=>'<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td class="sm">'+r[2]+'</td><td class="sm mut">'+r[3]+'</td></tr>').join('');
+}
+renderBeastPairs();
+renderBeastChipsWho();
+
+/* ---- Калькулятор шанса крита/комбо зверя ---- */
+(function(){
+  const inp=$('bcAtt'),out=$('bcOut');if(!inp||!out)return;
+  function calc(){
+    const v=Math.max(0,+inp.value||0);
+    const p=v/(v+600)*100;
+    let verdict='';
+    if(v<400)verdict='мидгейм не добран — цель 400+';
+    else if(v<600)verdict='минимум мидгейма, до 600 ещё '+Math.round(600-v);
+    else if(v<850)verdict='надёжный минимум для поля';
+    else if(v<1080)verdict='крит-бафер на помощнике';
+    else if(v<1700)verdict='эндгейм-уровень (с наследованием 70%)';
+    else verdict='потолок выгоды: каждые следующие 100 очков дают меньше +1 п.п.';
+    out.innerHTML='<b>'+v+'</b> очков → <b>'+p.toFixed(1)+'%</b> шанса. '+verdict;
+  }
+  inp.addEventListener('input',calc);calc();
+})();
+
+/* ---- Создатель: копирование ника ---- */
+(function(){
+  const btn=$('zCopy'),toast=$('zToast'),name=$('zName');
+  if(!btn||!toast||!name)return;
+  let tm=null;
+  function copy(){
+    const text=name.textContent;
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text);
+      else{
+        const ta=document.createElement('textarea');ta.value=text;
+        document.body.appendChild(ta);ta.select();document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    }catch(e){}
+    toast.classList.add('on');
+    if(tm)clearTimeout(tm);
+    tm=setTimeout(function(){toast.classList.remove('on');},1600);
+  }
+  btn.addEventListener('click',copy);
+  name.addEventListener('click',copy);
+})();
+
+/* ================= Проверка обновлений (GitHub Releases) ================= */
+/* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
+const UPDATE_REPO='Rus12325/doomsday-guide';
+const APP_VERSION_FALLBACK='1.4.0';
+const UPD={cur:APP_VERSION_FALLBACK,busy:false};
+window.__updProgress=function(pct){
+  const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
+  const t=document.getElementById('updPct');if(t)t.textContent=pct+'%';
+};
+function vNum(v){return String(v||'').replace(/[^0-9.]/g,'').split('.').map(function(x){return +x||0;});}
+function isNewer(cur,latest){
+  const a=vNum(cur),b=vNum(latest);
+  for(let i=0;i<3;i++){if((b[i]||0)>(a[i]||0))return true;if((b[i]||0)<(a[i]||0))return false;}
+  return false;
+}
+function updBanner(){let b=document.getElementById('updBanner');if(!b){b=document.createElement('div');b.id='updBanner';document.body.appendChild(b);}return b;}
+function hideUpdBanner(){const b=document.getElementById('updBanner');if(b)b.style.display='none';}
+function showUpd(latest,notes,durl,page){
+  const b=updBanner();
+  const short=(notes||'').split('\n').filter(Boolean).slice(0,5).join('<br>');
+  let btns='';
+  if(durl&&(window.pywebview&&window.pywebview.api))btns+='<button id="updInstall">⬇ Установить</button>';
+  else if(page)btns+='<a class="updl" href="'+page+'" target="_blank">⬇ Скачать с GitHub</a>';
+  b.innerHTML='<div class="updrow"><span class="updtitle">🆕 Доступно обновление v'+latest+' <span class="mut">(у вас v'+UPD.cur+')</span></span>'+
+    (short?'<details class="updnotes"><summary>Что нового</summary><div class="sm">'+short+'</div></details>':'')+
+    '<span class="updbtns">'+btns+'<button id="updClose" class="upl2">Скрыть</button></span>'+
+    '<div class="updbarw" id="updBarW" style="display:none"><div class="updbar" id="updBar"></div><span class="sm" id="updPct">0%</span></div></div>';
+  b.style.display='block';
+  const ins=document.getElementById('updInstall');
+  if(ins)ins.onclick=async function(){
+    if(UPD.busy)return;UPD.busy=true;
+    const w=document.getElementById('updBarW');if(w)w.style.display='inline-flex';
+    ins.disabled=true;ins.textContent='Скачиваю…';
+    try{
+      const r=await window.pywebview.api.install_update(durl);
+      if(r&&r.ok){b.innerHTML='<div class="updrow"><span class="updtitle">✅ Обновление установлено! Приложение сейчас перезапустится…</span></div>';}
+      else{UPD.busy=false;alert('Не удалось установить: '+((r&&r.error)||'неизвестная ошибка'));ins.disabled=false;ins.textContent='⬇ Установить';}
+    }catch(e){UPD.busy=false;alert('Ошибка: '+e);ins.disabled=false;ins.textContent='⬇ Установить';}
+  };
+  const cl=document.getElementById('updClose');
+  if(cl)cl.onclick=hideUpdBanner;
+}
+async function checkUpdates(manual){
+  if(UPD.busy)return;
+  const api=(window.pywebview&&window.pywebview.api)||null;
+  let latest='',notes='',durl='',page='',err='';
+  if(api){
+    try{
+      const r=await api.check_release(UPDATE_REPO);
+      if(r&&r.ok){latest=r.latest;notes=r.notes;durl=r.download_url;page=r.html_url;}
+      else err=(r&&r.error)||'нет связи';
+    }catch(e){err=String(e);}
+  }else if(UPDATE_REPO){
+    try{
+      const resp=await fetch('https://api.github.com/repos/'+UPDATE_REPO+'/releases/latest');
+      if(!resp.ok)throw new Error('HTTP '+resp.status);
+      const d=await resp.json();
+      latest=(d.tag_name||'').replace(/^v/i,'');notes=d.body||'';page=d.html_url||'';
+      const a=(d.assets||[]).find(function(a){return a.name.toLowerCase().endsWith('.exe');});
+      durl=a?a.browser_download_url:'';
+    }catch(e){err=String(e);}
+  }else{
+    if(manual)alert('Обновления не настроены: впишите репозиторий в UPDATE_REPO в файле app.js.');
+    return;
+  }
+  if(err){if(manual)alert('Не удалось проверить обновления:\n'+err);return;}
+  if(isNewer(UPD.cur,latest))showUpd(latest,notes,durl,page);
+  else if(manual)alert('У вас последняя версия: v'+UPD.cur);
+}
+(function(){
+  const vl=document.getElementById('verLabel');if(vl)vl.textContent='v'+UPD.cur;
+  let tries=0;
+  function boot(){
+    const api=window.pywebview&&window.pywebview.api;
+    if(api){
+      api.get_app_version().then(function(v){
+        UPD.cur=v||APP_VERSION_FALLBACK;
+        const vl2=document.getElementById('verLabel');if(vl2)vl2.textContent='v'+UPD.cur;
+        checkUpdates(false);
+      }).catch(function(){checkUpdates(false);});
+    }else if(++tries<20){setTimeout(boot,300);}
+    else{checkUpdates(false);}
+  }
+  boot();
+  const ck=document.getElementById('updCheck');
+  if(ck)ck.onclick=function(e){e.preventDefault();checkUpdates(true);};
+})();

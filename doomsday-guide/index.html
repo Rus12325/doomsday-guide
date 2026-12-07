@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doomsday: Последние выжившие — Справочник выжившего</title>
+<style>
+  :root{
+    --bg:#14161a; --bg2:#1c1f25; --card:#22262e; --card2:#2a2f39;
+    --line:#343a46; --txt:#e8e6e1; --mut:#9aa3af; --acc:#f0a832;
+    --ok:#5fbf77; --bad:#e05c5c;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{background:var(--bg); color:var(--txt); font-family:'Segoe UI',system-ui,Arial,sans-serif; font-size:15px; line-height:1.55}
+  header{background:linear-gradient(160deg,#2a1c10,#14161a 70%); border-bottom:2px solid var(--acc); padding:26px 20px 18px}
+  .wrap{max-width:1100px; margin:0 auto; padding:0 16px}
+  header h1{font-size:26px; letter-spacing:.5px}
+  header h1 em{color:var(--acc); font-style:normal}
+  header p{color:var(--mut); margin-top:4px; max-width:760px}
+  nav{position:sticky; top:0; z-index:10; background:var(--bg2); border-bottom:1px solid var(--line); overflow-x:auto; white-space:nowrap}
+  nav button{background:none; border:none; color:var(--mut); padding:12px 16px; font-size:14.5px; cursor:pointer; border-bottom:2px solid transparent; font-family:inherit}
+  nav button:hover{color:var(--txt)}
+  nav button.on{color:var(--acc); border-bottom-color:var(--acc)}
+  section.tab{display:none; padding:22px 0 60px}
+  section.tab.on{display:block}
+  h2{font-size:21px; margin:18px 0 10px; color:var(--acc)}
+  h3{font-size:16.5px; margin:16px 0 8px}
+  p+p{margin-top:8px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:12px 0}
+  .grid{display:grid; gap:12px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .mut{color:var(--mut)}
+  .sm{font-size:13px}
+  .warn{background:#3a2410; border:1px solid #7a5316; border-radius:8px; padding:10px 14px; margin:10px 0; font-size:13.5px}
+  .tip{background:#152a1c; border:1px solid #2c5c3a; border-radius:8px; padding:10px 14px; margin:10px 0; font-size:13.5px}
+  table{border-collapse:collapse; width:100%; font-size:14px; margin:10px 0}
+  th,td{border:1px solid var(--line); padding:6px 10px; text-align:left}
+  th{background:var(--card2); color:var(--acc); font-weight:600}
+  tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+  .sc{text-align:center}
+  .tier{display:inline-block; min-width:34px; text-align:center; padding:2px 8px; border-radius:6px; font-weight:700; font-size:13px}
+  .t-S{background:#4a3410; color:#ffd166; border:1px solid #a97b1f}
+  .t-Sm{background:#3d3517; color:#ffe08a; border:1px solid #9a8a35}
+  .t-A{background:#33274a; color:#c9a8ff; border:1px solid #7a5cc4}
+  .t-B{background:#1d3450; color:#8fc6ff; border:1px solid #3f74a8}
+  .t-C{background:#2b2f36; color:#b6bec9; border:1px solid #4d5663}
+  .t-D{background:#3d2320; color:#ff9d8f; border:1px solid #8a4a3e}
+  .t-F{background:#421d1d; color:#ff7676; border:1px solid #8a3a3a}
+  .br{display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; background:var(--card2); border:1px solid var(--line); color:var(--mut)}
+  .br.Пехота{color:#ffb37e} .br.Райдеры{color:#8fd3ff} .br.Стрелки{color:#c9f08f}
+  .filters{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; align-items:center}
+  .filters input,.filters select{background:var(--bg2); border:1px solid var(--line); color:var(--txt); padding:7px 10px; border-radius:8px; font-family:inherit; font-size:14px}
+  .filters .fb{background:var(--bg2); border:1px solid var(--line); color:var(--mut); padding:7px 12px; border-radius:8px; cursor:pointer; font-family:inherit}
+  .filters .fb.on{border-color:var(--acc); color:var(--acc)}
+  .hero{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px}
+  .hero .top{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .hero .nm{font-weight:700; font-size:15.5px}
+  .hero .note{font-size:13.5px; color:#cfd4db; margin-top:6px}
+  .hero .meta{font-size:12.5px; color:var(--mut); margin-top:6px}
+  .calc{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin:14px 0}
+  .calc h3{margin-top:0}
+  .frow{display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin:10px 0}
+  .frow label{font-size:13.5px; color:var(--mut); min-width:150px}
+  .frow input[type=number],.frow select{background:var(--bg2); border:1px solid var(--line); color:var(--txt); padding:7px 10px; border-radius:8px; width:120px; font-family:inherit; font-size:14px}
+  .frow input[type=range]{width:200px}
+  .out{background:var(--bg2); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-top:10px; font-size:14px}
+  .out b{color:var(--acc)}
+  .bar{height:14px; border-radius:7px; overflow:hidden; display:flex; margin:6px 0; background:var(--bg)}
+  .bar div{height:100%}
+  .c-inf{background:#f0955e} .c-rid{background:#5eb0f0} .c-rng{background:#9edf5e} .c-veh{background:#b08fe0}
+  .legend{font-size:12.5px; color:var(--mut)}
+  .legend i{display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 4px 0 10px}
+  .code{font-family:Consolas,monospace; background:#2c2416; border:1px solid #6b5522; color:#ffd97e; padding:2px 8px; border-radius:6px}
+  footer{border-top:1px solid var(--line); color:var(--mut); font-size:12.5px; padding:18px 0 30px}
+  .creator{background:linear-gradient(160deg,#2a1c10,#14161a 70%); border:2px solid var(--acc); border-radius:14px; padding:20px; text-align:center; margin-top:22px}
+  .creator .zname{font-size:26px; font-weight:700; color:var(--acc); letter-spacing:1px; text-shadow:0 0 12px rgba(240,168,50,.45); cursor:pointer; user-select:all}
+  .creator .zrole{color:var(--txt); margin-top:4px}
+  .creator .gold{display:inline-block; animation:goldPulse 2.2s ease-in-out infinite}
+  @keyframes goldPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+  .creator .zbtn{margin-top:10px; background:#2c2416; border:1px solid #6b5522; color:#ffd97e; padding:7px 16px; border-radius:8px; cursor:pointer; font-size:14px}
+  .creator .zbtn:hover{border-color:var(--acc)}
+  .ztoast{position:fixed; bottom:70px; left:50%; transform:translateX(-50%); background:#2c2416; border:1px solid var(--acc); color:#ffd97e; padding:8px 18px; border-radius:8px; font-size:13.5px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:60}
+  .ztoast.on{opacity:1}
+  #updBanner{display:none; position:fixed; left:0; right:0; bottom:0; background:linear-gradient(160deg,#2a1c10,#14161a 70%); border-top:2px solid var(--acc); padding:10px 18px; z-index:55; box-shadow:0 -4px 18px rgba(0,0,0,.45)}
+  .updrow{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .updtitle{font-weight:600; color:var(--txt)}
+  .updtitle .mut{font-weight:400}
+  .updbtns{display:flex; gap:8px; margin-left:auto}
+  .updbtns button, .updl{background:#2c2416; border:1px solid var(--acc); color:#ffd97e; padding:6px 14px; border-radius:8px; cursor:pointer; font-size:13.5px; text-decoration:none}
+  .updbtns button:hover, .updl:hover{background:var(--acc); color:#1a1208}
+  .updbtns button.upl2{border-color:var(--line); color:var(--mut)}
+  .updbtns button:disabled{opacity:.6; cursor:default}
+  .updnotes summary{cursor:pointer; color:var(--mut); font-size:13px}
+  .updbarw{display:inline-flex; align-items:center; gap:8px; min-width:180px}
+  .updbar{height:8px; background:var(--line); border-radius:4px; overflow:hidden; width:150px}
+  .updbar>div, #updBar{display:block; height:100%; width:0; background:var(--acc); border-radius:4px; transition:width .2s}
+  ul,ol{margin:6px 0 6px 22px}
+  li+li{margin-top:3px}
+  .kpi{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; text-align:center}
+  .kpi b{display:block; font-size:20px; color:var(--acc)}
+  .kpi span{font-size:12.5px; color:var(--mut)}
+  @media(max-width:640px){ .frow label{min-width:100%} }
+  .br.Смешанная{color:#e6c6ff}
+  .hclick{cursor:pointer; transition:border-color .15s}
+  .hclick:hover{border-color:#7aa2ff}
+  .fav{margin-left:auto; background:none; border:none; font-size:17px; cursor:pointer; color:var(--mut); padding:0 2px}
+  .fav.on{color:#ffd166}
+  .rf,.pfb{background:var(--card2); border:1px solid var(--line); color:var(--mut); border-radius:14px; padding:3px 10px; cursor:pointer; font-size:12.5px}
+  .rf.on,.pfb.on{background:#2a3550; color:#fff; border-color:#4a5f92}
+  .modal{display:none; position:fixed; inset:0; background:rgba(5,8,14,.72); z-index:50; padding:18px; overflow-y:auto}
+  .modal.on{display:block}
+  .modal-card{background:var(--card); border:1px solid var(--line); border-radius:14px; max-width:640px; margin:30px auto; padding:18px 20px; position:relative}
+  .mclose{position:absolute; top:10px; right:12px; background:none; border:none; color:var(--mut); font-size:16px; cursor:pointer}
+  .chip{display:inline-block; background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:1px 8px; font-size:12px; color:var(--mut); margin:2px 3px 2px 0}
+  .chips{margin:8px 0}
+  .sk{border-top:1px dashed var(--line); padding:7px 0}
+  .sk b{font-size:13.5px}
+  .skh{margin-top:14px}
+  .dchk{display:block; padding:4px 0; font-size:13.5px; cursor:pointer}
+  .dchk input{margin-right:7px}
+  #toTop{position:fixed; right:16px; bottom:16px; display:none; background:#2a3550; color:#fff; border:1px solid #4a5f92; border-radius:50%; width:42px; height:42px; font-size:18px; cursor:pointer; z-index:40}
+  #toTop.on{display:block}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>DOOMSDAY: <em>ПОСЛЕДНИЕ ВЫЖИВШИЕ</em> — справочник выжившего</h1>
+    <p>Неофициальный фан-справочник: тир-лист героев, скиллы, связки, таланты, гайды и калькуляторы. Работает офлайн — просто откройте этот файл. Данные собраны из гайдов и клиентных вики за декабрь 2026 года.</p>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <button data-t="home" class="on">Главная</button>
+  <button data-t="heroes">Герои</button>
+  <button data-t="pairs">Связки героев</button>
+  <button data-t="beasts">Звери</button>
+  <button data-t="talents">Таланты</button>
+  <button data-t="mech">Механики</button>
+  <button data-t="calc">Калькуляторы</button>
+  <button data-t="guides">Гайды</button>
+  <button data-t="community">Сообщества</button>
+  <button data-t="codes">Коды</button>
+</div></nav>
+
+<div class="wrap">
+
+<!-- ================= ГЛАВНАЯ ================= -->
+<section class="tab on" id="tab-home">
+  <div class="grid g3">
+    <div class="kpi"><b>88</b><span>героев в справочнике (81 из клиента + коллаборации)</span></div>
+    <div class="kpi"><b>Т1–Т6</b><span>тиры войск, 4 ветки</span></div>
+    <div class="kpi"><b>7</b><span>калькуляторов</span></div>
+    <div class="kpi"><b>6</b><span>активных кодов (+ архив 46)</span></div>
+  </div>
+  <div class="tip">📌 <b>Сейчас в игре (декабрь 2026):</b> коллаборация <b>Dune: Part Three</b> (код DLSDUNE3), активные коды DLSWORLDRECORD, FIELDOFPASSION, dlszombie, THX2ALL2026WCS — полный список во вкладке «Коды».</div>
+  <h2>С чего начать</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Новичок (первые дни)</h3>
+      <p class="sm">Читайте раздел «Гайды → Новичкам»: альянс в первый день, гемы только на VIP 6, ускорения не копить. Герои старта: <b>Лиам, Чарли, Пегги</b>.</p></div>
+    <div class="card"><h3>Кого качать</h3>
+      <p class="sm">Раздел «Герои»: фильтруйте по ветке и тиру. Правило: один полностью пробуждённый герой тира А сильнее полупрокачанного героя тира S. Качайте троих героев, а не шестерых.</p></div>
+    <div class="card"><h3>Кто с кем в марше</h3>
+      <p class="sm">Раздел «Связки»: Феликс + Чейзи (райдеры), Джулия + Бард (стрелки), Виктор + Джейкоб (гарнизон), Миямото + Эдди (пехота).</p></div>
+    <div class="card"><h3>Считалки</h3>
+      <p class="sm">Раздел «Калькуляторы»: состав марша и мощь, время сбора, стоимость улучшения штаба с 1 по 25 уровень, фрагменты героев, контр-пик, конвертер ускорений и очки ивента «Верховный командующий».</p></div>
+  </div>
+  <div class="warn">⚠️ Справочник неофициальный. Тир-листы собраны из нескольких источников (декабрь 2026) и местами противоречат друг другу — спорные места помечены «≈». Проверяйте актуальность подарочных кодов — они живут 1–3 недели.</div>
+</section>
+
+<!-- ================= ГЕРОИ ================= -->
+<section class="tab" id="tab-heroes">
+  <h2>Тир-лист героев <span class="mut sm">(декабрь 2026, сводка pocketgamer + allclash + packsify + ldshop)</span></h2>
+  <p class="sm mut">Лидер марша даёт 100% вместимости отряда, помощник — 50%. Таланты применяются только от лидера. «≈» — источники расходятся. В скобках — оригинальное имя для поиска в чужих гайдах. Ростер сверен с клиентной базой игры (81 играбельный герой + коллаборации): ветки исправлены по тегам и скиллам клиента, «≈» у ветки — определено по классу героя. Кон «Пуля Смерти» отсутствует в клиентной базе и убран из списка. Нажмите на карточку героя — откроется полное описание скиллов.</p>
+  <div class="filters">
+    <input id="hq" type="text" placeholder="Поиск: имя, оригинал, титул…" style="flex:1;min-width:160px">
+    <button class="fb on" data-b="Все">Все</button>
+    <button class="fb" data-b="Пехота">Пехота</button>
+    <button class="fb" data-b="Райдеры">Райдеры</button>
+    <button class="fb" data-b="Стрелки">Стрелки</button>
+    <select id="htier"><option value="">Все тиры</option><option>S</option><option>S-</option><option>A</option><option>B</option><option>C</option><option>D</option><option>F</option><option>NEW</option><option>—</option></select>
+    <label class="sm" style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="favOnly"> ★ Избранные</label>
+  </div>
+  <div class="filters">
+    <span class="mut sm">Роль:</span>
+    <button class="rf on" data-r="">Любая</button>
+    <button class="rf" data-r="гарнизон">Гарнизон</button>
+    <button class="rf" data-r="сбор">Сбор</button>
+    <button class="rf" data-r="осада">Осада</button>
+    <button class="rf" data-r="зомби">Зомби-охотник</button>
+    <button class="rf" data-r="поле">Поле</button>
+    <button class="rf" data-r="навыки">Навыки</button>
+    <button class="rf" data-r="поддержка">Поддержка</button>
+    <span id="heroCount" class="mut sm" style="margin-left:auto"></span>
+  </div>
+  <div id="heroList" class="grid g2"></div>
+</section>
+
+<!-- ================= СВЯЗКИ ================= -->
+<section class="tab" id="tab-pairs">
+  <h2>Лучшие связки героев (лидер + помощник)</h2>
+  <div class="tip">📌 <b>Правила:</b> лидер — основной боец с деревом талантов «Навыки», помощник — бафф/дебафф или вторая роль. Лидер даёт 100% вместимости, помощник 50%. Лидеры с дебаффами (Роберт, Ли Сын Вон, Луи) усиливают урон активации помощника. <b>Бьянка</b> — не пара, а отдельный отряд поддержки в каждом крупном сборе.</div>
+  <table id="pairTable"></table>
+
+  <h2 style="margin-top:26px">Конструктор связок</h2>
+  <p class="sm mut">Выберите ветку отряда и цель — подберу связки из таблицы выше. Помните треугольник: Пехота ▸ Райдеры ▸ Стрелки ▸ Пехота.</p>
+  <div class="filters">
+    <button class="pfb on" data-pb="Все">Все ветки</button>
+    <button class="pfb" data-pb="Пехота">Пехота</button>
+    <button class="pfb" data-pb="Райдеры">Райдеры</button>
+    <button class="pfb" data-pb="Стрелки">Стрелки</button>
+    <button class="pfb" data-pb="Смешанная">Смешанные</button>
+    <select id="pairGoal"><option value="">Любая цель</option><option>Поле</option><option>Гарнизон</option><option>Сбор (атака)</option><option>Сбор ресурсов</option><option>Оборона</option><option>Контр-сбор</option><option>Ранний этап</option></select>
+    <select id="pairHero"><option value="">Любой герой</option></select>
+  </div>
+  <div id="pairBuilder" class="grid g2"></div>
+
+  <h2 style="margin-top:26px">Моя пачка — проверка состава</h2>
+  <p class="sm mut">Соберите марш: лидер + до двух помощников. Разберу плюсы и минусы: совпадение веток (чьи баффы работают), ярость, лечение и щиты, контроль, урон по площади — под выбранную цель.</p>
+  <div class="filters">
+    <select id="sqL"><option value="">— Лидер —</option></select>
+    <select id="sqH1"><option value="">— Помощник 1 —</option></select>
+    <select id="sqH2"><option value="">— Помощник 2 (не обязателен) —</option></select>
+    <select id="sqGoal"><option>Поле</option><option>Гарнизон</option><option>Сбор (атака)</option><option>Сбор ресурсов</option></select>
+  </div>
+  <div id="sqOut"></div>
+</section>
+
+<!-- ================= ЗВЕРИ ================= -->
+<section class="tab" id="tab-beasts">
+  <h2>Звери: механика за 30 секунд</h2>
+  <div class="tip">📌 Звери дерутся <b>отдельным слоем</b>, независимо от героев и войск: ваш <b>лидер-зверь + помощник</b> сначала бьют зверей врага, а излишек урона переходит по войскам. Помощник <b>не атакует сам</b> — его атака усиливает скилл лидера (с затуханием), а чипы помощника <b>наследуются</b> лидером. Наследование качается исследованиями «Боевая поддержка I–V» до 70% (V требует штаб 25); сам помощник открывается со штаба 17 через Центр развития зверей. В ралли и гарнизоне HP зверя растёт от размера войск — защитный зверь особенно силён при большой армии.</div>
+
+  <h2>Куда какого зверя: роли</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Стихии и архетипы</h3>
+      <table>
+        <tr><th>Стихия</th><th>Стиль</th><th>Под какие войска</th></tr>
+        <tr><td>🔥 Огонь</td><td>Крит и урон крита</td><td>Стрелки</td></tr>
+        <tr><td>💧 Вода</td><td>Комбо-удары и коррозия</td><td>Райдеры</td></tr>
+        <tr><td>🌿 Природа</td><td>Контратаки и щиты</td><td>Пехота</td></tr>
+        <tr><td>⚙️ Физические</td><td>Созданы под ралли и гарнизон убежища</td><td>Сборы / оборона</td></tr>
+      </table>
+      <p class="sm mut">Преимущество типа = +5% урона. Чип встаёт только на зверя <b>своей стихии</b> — смешивать стихии в одном звере нельзя.</p></div>
+    <div class="card"><h3>Роль → лидер → помощник</h3>
+      <table>
+        <tr><th>Роль</th><th>Лидер</th><th>Помощник</th></tr>
+        <tr><td><b>Поле</b> (марши, соло)</td><td>Конг, Лошадь, Тигр, Кирин</td><td>Отати, Носорог</td></tr>
+        <tr><td><b>Ралли</b> (атака базы)</td><td>Бык (Undead/Golden Bull)</td><td>Отати, Носорог</td></tr>
+        <tr><td><b>Гарнизон</b> (оборона базы)</td><td>Панголин</td><td>Отати, Носорог</td></tr>
+      </table>
+      <p class="sm">Именные: <b>Кирин</b> — топ-мета среди легендарных (огонь), <b>Pluto Jellyfish</b> — №1 в рейтингах сообщества (вода), <b>Носорог</b> — лучший помощник на всю игру: не тратит легендарные фрагменты, работает с разными стихиями, на 9 тире обгоняет полностью качнутого элитного носорога.</p></div>
+  </div>
+
+  <h2>Пары зверей: плюсы и минусы</h2>
+  <div id="beastPairs" class="grid g2"></div>
+
+  <h2>Чипы: 6 слотов и порядок прокачки</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Что даёт каждый слот</h3>
+      <table>
+        <tr><th>Слот</th><th>Даёт</th><th>Зачем</th></tr>
+        <tr><td><b>Мозг</b></td><td>АТК + HP</td><td>База урона скиллов</td></tr>
+        <tr><td><b>Позвоночник</b></td><td>DEF + HP</td><td>Живучесть зверя</td></tr>
+        <tr><td><b>Левая рука</b></td><td>Шанс крита / комбо / контратаки</td><td>Частота срабатывания</td></tr>
+        <tr><td><b>Правая рука</b></td><td>Урон крита / комбо / контратаки</td><td>Превращает шанс в урон</td></tr>
+        <tr><td><b>Левая нога</b></td><td>− получаемый скилловый урон</td><td>Защита от чужих критов</td></tr>
+        <tr><td><b>Правая нога</b></td><td>− стихийный урон</td><td>Защита от стихийных зверей</td></tr>
+      </table>
+      <p class="sm"><b>Порядок прокачки атакующего зверя:</b> мозг → позвоночник → правая рука → ноги → левая рука (последняя: без шанса срабатывания её проценты пустые). Мозг и позвоночник часто собирают под комбо даже на крит-звере — крит добирается остальными слотами и наследованием.</p>
+      <p class="sm"><b>Комплект:</b> одноимённые чипы образуют набор («рамка») — собранный сет даёт пассивный бонус сверху статов. Полный комплект 5★ на каждом слоте — цель эндгейма.</p></div>
+    <div class="card"><h3>Сколько нужно крита/комбо</h3>
+      <p class="sm">Формула шанса: <b>Атт / (Атт + 600)</b>. 600 очков = ровно 50%, 1700 ≈ 74%. Кривая затухает: первые 100 очков после 400 дают +5,5 п.п., после 1700 — всего +1.</p>
+      <div class="filters">
+        <input id="bcAtt" type="number" value="600" min="0" step="50" style="max-width:140px">
+        <span id="bcOut" class="sm"></span>
+      </div>
+      <table>
+        <tr><th>Очки</th><th>Шанс</th><th>Веха</th></tr>
+        <tr><td class="sc">400</td><td class="sc">40%</td><td class="sm">комбо/контр в мидгейме</td></tr>
+        <tr><td class="sc">600</td><td class="sc">50%</td><td class="sm">надёжный минимум для поля</td></tr>
+        <tr><td class="sc">850</td><td class="sc">58,6%</td><td class="sm">крит-буфер на помощнике</td></tr>
+        <tr><td class="sc">1080</td><td class="sc">64,3%</td><td class="sm">с наследованием 70%</td></tr>
+        <tr><td class="sc">1700</td><td class="sc">73,9%</td><td class="sm">цель эндгейма</td></tr>
+      </table></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Звёзды: сколько качать</h3>
+      <p class="sm">Сообщество считает <b>сумму звёзд по слотам</b>. <b>26★ — база</b> для всех полевых лидеров: мозг 5, позвоночник 5, правая рука 5, левая рука 4, правая нога 4, левая нога 3. Дальше отдача резко падает: 29★ почти неощутимы, 37★ дают +6–7% урона (ключевые звери), 40★ — +10–11% (ралли и гарнизон). Оценки игроков, не официальные числа.</p></div>
+    <div class="card"><h3>Качество чипов</h3>
+      <table>
+        <tr><th>Качество</th><th>Макс ★</th><th>Куда</th></tr>
+        <tr><td class="sc">Обычные</td><td class="sc">3</td><td class="sm">только временно</td></tr>
+        <tr><td class="sc">Элитные</td><td class="sc">3</td><td class="sm">старт и копилка ресурсов</td></tr>
+        <tr><td class="sc">Легендарные</td><td class="sc">5</td><td class="sm">основной билд</td></tr>
+        <tr><td class="sc">OC</td><td class="sc">5</td><td class="sm">поздний эндгейм</td></tr>
+      </table>
+      <p class="sm mut">Легендарный чип мозга растёт от +600 АТК / +9000 HP (0★) до +2000 АТК / +30000 HP (5★).</p></div>
+  </div>
+
+  <h2>Какие чипы на кого</h2>
+  <table id="beastChipsWho"></table>
+
+  <h2>Добыча чипов и этапы развития</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Где брать чипы</h3>
+      <ul class="sm">
+        <li>Главный источник легендарных чипов — ивент <b>«Биохимическое безумие»</b> (режим «Запретные исследования»): рулетка и система желаний — там же.</li>
+        <li>Ставьте зверей в зоны с <b>x2 доходом</b>: Лаковая расщелина, Гнилой лес, Падальское болото, Стальные руины.</li>
+        <li>Базовый доход 280 фрагментов протовируса каждые 3 ч, склад 50 000 — <b>не давайте переполняться</b>.</li>
+        <li>Обычные лицензии — случайные чипы с гарантией элитного/легендарного после N попыток; выборочные — на конкретные слоты (мозг/позвоночник); желания — выбирают стихию гарантированного легендарного.</li>
+        <li>Лицензии <b>переносятся</b> после ивента, проходки и биостабилизация — <b>нет</b>: тратите до конца ивента.</li>
+        <li>Легендарные чипы также появились в сезонном магазине.</li>
+      </ul></div>
+    <div class="card"><h3>Три этапа (зверя можно перестроить с возвратом ресурсов!)</h3>
+      <ul class="sm">
+        <li><b>Ранняя игра:</b> элитный зверь + Носорог в помощниках. Элиту можно сбросить и вернуть ресурсы — безопасное место для обучения.</li>
+        <li><b>Мидгейм:</b> переход на легендарного, когда накопили ~600 чистого экстракта жизни и зверь на 7+ тире. Легендарный физический зверь на 7 тире уже бьёт элитного.</li>
+        <li><b>Эндгейм:</b> звёзды на ключевых слотах, прокачка помощника, полные комплекты чипов.</li>
+      </ul>
+      <div class="warn" style="margin-top:8px">⚠️ <b>5 самых дорогих ошибок:</b> чипы без плана, смешанные стихии, ранний вклад в левую руку, заброшенный помощник и гонка всех зверей до 40★.</div></div>
+  </div>
+</section>
+
+<!-- ================= ТАЛАНТЫ ================= -->
+<section class="tab" id="tab-talents">
+  <h2>Таланты: билды по ролям</h2>
+  <div class="tip">📌 <b>Универсальное правило:</b> сначала узлы ярости в дереве своего типа войск → дерево <b>«Навыки»</b> (почти всем миновать «Обоюдоострый меч») → остальное в дерево типа войск. Очки не размазывать. Все узлы открываются на 6★ (ранг 6); капстоуны доступны с ~31 очка (~31–32 уровень героя). Гарнизонным — ветки «Гарнизон» и «Оборона».</div>
+  <div id="talentList" class="grid g2"></div>
+  <div class="card">
+    <h3>Порядок вложений на аккаунте</h3>
+    <ol class="sm">
+      <li>Главный полевой боец до полного пробуждения (Рубина / Феликс / Джулия).</li>
+      <li>Гарнизонный якорь (Виктор или Тандер Питерсон).</li>
+      <li>Помощник для сборов (Эдди, Луи, Элена).</li>
+      <li>Бьянка — отряд поддержки.</li>
+    </ol>
+    <p class="sm mut">Полностью пробуждённый герой тира А сильнее полупрокачанного тира S в любом режиме.</p>
+  </div>
+</section>
+
+<!-- ================= МЕХАНИКИ ================= -->
+<section class="tab" id="tab-mech">
+  <h2>Войска и контр-пик</h2>
+  <div class="card">
+    <p>Замкнутый треугольник: <b>Пехота ▸ Райдеры ▸ Стрелки ▸ Пехота</b>. Пехота — танк/баланс, райдеры — скорость, стрелки — максимальный урон при минимальной живучести. <b>Транспорт (охотники)</b> слаб против всех боевых веток — только сбор ресурсов (самый большой груз).</p>
+    <p class="sm mut">Точный множитель контр-пика и официальная формула боя никогда не публиковались. Эмпирика: урон ≈ (атака × войска) / защита / здоровье × коэффициент. Три типа урона: обычный (атаки войск), ответный (контратака) и скилловый (умения героев).</p>
+  </div>
+  <h3>Мощь и грузоподъёмность за 1 юнита <span class="mut sm">(из таблиц клиента)</span></h3>
+  <table>
+    <tr><th>Тир</th><th>Мощь</th><th>Пехота (груз)</th><th>Райдеры (груз)</th><th>Стрелки (груз)</th><th>Транспорт (груз)</th></tr>
+    <tr><td class="sc">Т1</td><td class="sc">1</td><td class="sc">8</td><td class="sc">6</td><td class="sc">7</td><td class="sc">18</td></tr>
+    <tr><td class="sc">Т2</td><td class="sc">2</td><td class="sc">10</td><td class="sc">8</td><td class="sc">9</td><td class="sc">21</td></tr>
+    <tr><td class="sc">Т3</td><td class="sc">3</td><td class="sc">12</td><td class="sc">9</td><td class="sc">10</td><td class="sc">23</td></tr>
+    <tr><td class="sc">Т4</td><td class="sc">5</td><td class="sc">13</td><td class="sc">10</td><td class="sc">11</td><td class="sc">25</td></tr>
+    <tr><td class="sc">Т5</td><td class="sc">9</td><td class="sc">14</td><td class="sc">11</td><td class="sc">12</td><td class="sc">27</td></tr>
+    <tr><td class="sc">Т6</td><td class="sc">15</td><td class="sc">16</td><td class="sc">13</td><td class="sc">14</td><td class="sc">32</td></tr>
+  </table>
+
+  <h2>Марш по уровню штаба</h2>
+  <div id="marchTable"></div>
+  <p class="sm mut">Вместимость марша растёт до 8 000 (штаб 16+ уровня) и дальше не растёт — растут только слоты марша и гарнизон. Это базовые значения; герои, VIP и предметы добавляют проценты сверху.</p>
+
+  <h2>Ресурсы и производство</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Производство на 25 уровне</h3>
+      <ul class="sm">
+        <li>Ферма: <b>25 000 еды/ч</b> (кап накопления 900 000)</li>
+        <li>Лесопилка: <b>25 000 дерева/ч</b> (кап 900 000)</li>
+        <li>Стальной цех: <b>12 500 стали/ч</b> (кап 450 000)</li>
+        <li>Достигли капа — производство стоит. Забирайте регулярно.</li>
+      </ul></div>
+    <div class="card"><h3>Важно знать</h3>
+      <ul class="sm">
+        <li>Ресурсы: еда, дерево, сталь, нефть (+ кристаллы — премиум).</li>
+        <li>Склад защищает ресурсы от грабежа; сверх защиты — вы чужой фарм.</li>
+        <li>Сталь открывается технологией «Резка стали», нефть — «Бурение скважин», кристаллы — «Добыча кристаллов».</li>
+        <li>Буст сбора: +50% к скорости сбора на 8 или 24 часа.</li>
+        <li>Торговый пост: лимит отправки/приёма растёт до 100/200 млн на 25 уровне.</li>
+      </ul></div>
+  </div>
+
+  <h2>Прочие числа</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Термины: не путать!</h3>
+      <ul class="sm">
+        <li><b>Сбор (атака) / ралли</b> — марш альянса на чужую базу, точку или босса. Лидер ралли задаёт войска; баффы «к ралли» и герои типа Хэнка усиливают удар.</li>
+        <li><b>Сбор ресурсов</b> — мирный марш на ресурсные точки. Здесь работают сборщики (Александр Соколов, Крис, Джереми, Ся, Максин) и скорость марша.</li>
+        <li><b>Гарнизон</b> — ваши герои сидят в своих строениях и обороняют убежище. Ищите в скиллах фразу «в гарнизоне».</li>
+        <li><b>Оборона</b> — защита от чужих атак и ралли: щиты (Бойд, Ривен), лечение (Том), стена (Виктор + Джейкоб).</li>
+        <li><b>Осада</b> — атака строений: башни дозорных (Lookout Towers) и укрепления врага. Осадные герои (Хэнк: +30% урона по башням) и таланты «Осада».</li>
+        <li><b>Контр-сбор</b> — пачка, которую специально оставляют в базе, чтобы наказать чужое ралли (Белла + Элена: взрыв до раскачки).</li>
+      </ul>
+      <p class="sm mut">В фильтрах связок и пачки «Сбор» теперь означает именно ралли-атаку; мирный фарм — отдельный фильтр «Сбор ресурсов».</p></div>
+    <div class="card"><h3>Вехи VIP</h3>
+      <ul class="sm">
+        <li><b>VIP 6</b> — вторая очередь строительства</li>
+        <li><b>VIP 9</b> — ежедневный золотой пазл (фрагменты)</li>
+        <li><b>VIP 11</b> — 2 фрагмента в день</li>
+        <li><b>VIP 13</b> — ежедневные легендарные фрагменты</li>
+        <li><b>VIP 17/18</b> — скорость марша, топ-бафы</li>
+      </ul></div>
+    <div class="card"><h3>Герои: звёзды и фрагменты</h3>
+      <ul class="sm">
+        <li>Значки на звёзды (ранги 2→6): 3 / 9 / 31 / 150 / 375 (всего 569).</li>
+        <li><b>Ранг 4</b> открывает все 4 скилла, <b>ранг 6</b> — все таланты.</li>
+        <li>Фрагменты скиллов: легендарный — 680, элитный — 440, коллаборационный — 1360.</li>
+        <li>Ускорения в магазине: 1 мин = 4 гема, 5 мин = 17, 30 мин = 80, 8 ч = 800.</li>
+        <li>Помощь альянса: до 30 кликов на таймер, каждый — примерно минута.</li>
+      </ul></div>
+  </div>
+  <div class="warn">⚠️ Базовые статы юнитов (атака/защита/здоровье по тирам), скорость марша в числах и формула стоимости лечения нигде публично не выложены.</div>
+</section>
+
+<!-- ================= КАЛЬКУЛЯТОРЫ ================= -->
+<section class="tab" id="tab-calc">
+  <h2>Калькуляторы</h2>
+
+  <div class="calc">
+    <h3>🪖 Состав марша: мощь и груз</h3>
+    <div class="frow"><label>Уровень штаба</label><select id="m_hq"></select></div>
+    <div id="m_rows"></div>
+    <div class="out" id="m_out"></div>
+  </div>
+
+  <div class="calc">
+    <h3>⛏️ Сбор ресурсов</h3>
+    <div class="frow"><label>Груз марша</label><input type="number" id="g_load" min="0" placeholder="подставится из марша"></div>
+    <div class="frow"><label>Скорость сбора, ед./час</label><input type="number" id="g_rate" min="1" placeholder="напр. 12000"></div>
+    <div class="frow"><label>Буст сбора +50%</label><input type="checkbox" id="g_boost"> <span class="sm mut">(предмет «Буст сбора» на 8/24 ч)</span></div>
+    <div class="frow"><label>В тайле осталось</label><input type="number" id="g_tile" min="0" placeholder="необязательно"></div>
+    <div class="out" id="g_out">Заполните поля — посчитаю время рейса.</div>
+  </div>
+
+  <div class="calc">
+    <h3>🏗️ Улучшение штаба: ресурсы и время</h3>
+    <div class="frow"><label>С уровня</label><select id="b_from"></select><label style="min-width:auto">до уровня</label><select id="b_to"></select></div>
+    <div class="frow"><label>Бонус скорости стройки, %</label><input type="number" id="b_spd" value="0" min="0" max="90"> <span class="sm mut">(исследования + VIP + технологии альянса)</span></div>
+    <div class="frow"><label>Помощь альянса (30 кликов)</label><input type="checkbox" id="b_help" checked> <span class="sm mut">(−~28 минут с каждого таймера)</span></div>
+    <div class="out" id="b_out"></div>
+    <div id="b_table"></div>
+  </div>
+
+  <div class="calc">
+    <h3>🎖️ Прокачка героя: звёзды и фрагменты</h3>
+    <div class="frow"><label>Редкость героя</label><select id="h_rar"><option>Легендарный</option><option>Элитный</option><option>Коллаборация</option></select></div>
+    <div class="frow"><label>Звёзды: сейчас → цель</label>
+      <select id="h_s1"></select> → <select id="h_s2"></select></div>
+    <div class="frow"><label>Фрагментов в день (VIP)</label><select id="h_day"><option value="0">0</option><option value="1">1 (VIP 9)</option><option value="2">2 (VIP 11)</option><option value="3">3 и больше</option></select></div>
+    <div class="out" id="h_out"></div>
+  </div>
+
+  <div class="calc">
+    <h3>⚔️ Контр-пик: состав против армии врага</h3>
+    <p class="sm mut">Выставьте примерный состав армии врага — покажу, чем отвечать.</p>
+    <div class="frow"><label>У врага пехота</label><input type="range" id="e_inf" min="0" max="100" value="34"><span id="e_iv">34%</span></div>
+    <div class="frow"><label>У врага райдеры</label><input type="range" id="e_rid" min="0" max="100" value="33"><span id="e_rv">33%</span></div>
+    <div class="frow"><label>У врага стрелки</label><input type="range" id="e_rng" min="0" max="100" value="33"><span id="e_nv">33%</span></div>
+    <div class="out" id="e_out"></div>
+  </div>
+
+  <div class="calc">
+    <h3>⏱️ Конвертер ускорений</h3>
+    <div class="frow"><label>Время</label><input type="number" id="s_d" value="0" style="width:70px" min="0"> д
+      <input type="number" id="s_h" value="0" style="width:70px" min="0"> ч
+      <input type="number" id="s_m" value="0" style="width:70px" min="0"> мин</div>
+    <div class="out" id="s_out"></div>
+  </div>
+
+  <div class="calc">
+    <h3>🏆 «Верховный командующий»: калькулятор очков</h3>
+    <p class="sm mut">Выберите фазу и введите, сколько предметов планируете потратить. Кап — 100 млн очков в день (на фазах ускорений и транспорта). Значения с «≈» — оценка: точные числа для промежуточных уровней не публиковались.</p>
+    <div class="filters" id="tc_phases"></div>
+    <div id="tc_rows"></div>
+    <div class="out" id="tc_out"></div>
+    <div class="tip sm">📌 <b>Советы:</b> ускорения выгоднее тратить в фазе 1 — 250 очков/мин против 200/мин в фазе 6. К фазе 3 (переобучение) оставьте 2–3 дня незавершённых таймеров — переобучение Т4→Т6 даёт самые жирные очки. Копить заранее: стрелы 1000–3000, ускорения ~200 дней, 135+ фрагментов пазла; энергию и жетоны не тратить до ивента.</div>
+  </div>
+</section>
+
+<!-- ================= ГАЙДЫ ================= -->
+<section class="tab" id="tab-guides">
+  <h2>Новичкам: первые 7 дней</h2>
+  <div class="warn">⚠️ Привяжите аккаунт к IGG / Google / Facebook сразу — вход по устройству навсегда блокирует перенос. На сервер в период строительства нельзя переехать со штабом 10+ уровня.</div>
+  <div class="grid g2">
+    <div class="card"><h3>День 1</h3><ul class="sm">
+      <li>Следуйте сюжетным заданиям — это учебник и главный источник ресурсов.</li>
+      <li>Стройка и тренировка во всех 4 казармах — очереди не должны простаивать.</li>
+      <li>Вступите в альянс сразу (<b>300 кристаллов</b> бонус) и переезжайте на его территорию.</li>
+      <li>Пару героев в гарнизон ставим в первые 48 часов.</li></ul></div>
+    <div class="card"><h3>Дни 1–3</h3><ul class="sm">
+      <li>Улучшайте <b>только</b> здания, которых требует следующий уровень штаба (нужна Ферма 12 — качайте одну Ферму, а не все четыре).</li>
+      <li>Гемы — только на VIP-токены до <b>VIP 6</b> (вторая строительная очередь).</li></ul></div>
+    <div class="card"><h3>Дни 3–7</h3><ul class="sm">
+      <li>Качайте трёх переходных героев (Лиам, Чарли, Пегги), участвуйте в сборах альянса (Многоножка/Сколопендра).</li>
+      <li>Ежедневки: Приключение «Z-вирус», «Тропа памяти», набор в радарной/полицейской станции, разведка, отлов зверей, производство в мастерской.</li></ul></div>
+    <div class="card"><h3>Ошибки новичков</h3><ul class="sm">
+      <li>Максить все здания подряд; распылять опыт на 5–6 героев.</li>
+      <li>Копить ускорения — на низких уровнях штаба таймеры короткие, тратьте сразу.</li>
+      <li>Держать ресурсы сверх вместимости склада (станете чужим фармом).</li>
+      <li>Тратить кристаллы на что угодно до VIP 6.</li></ul></div>
+  </div>
+
+  <div class="card">
+    <h3>✅ Ежедневный чек-лист (сохраняется в браузере)</h3>
+    <div id="dailyList"></div>
+    <button id="dailyReset" class="rf" style="margin-top:8px">Сбросить день</button>
+  </div>
+
+  <h2>Экономика</h2>
+  <div class="card sm">
+    <ul>
+      <li>Производства держите близко к максимуму и <b>регулярно забирайте</b> — после капы здание стоит.</li>
+      <li>Выживших назначайте на должности — пустых должностей не держать (пример: офицер логистики = +10% к скорости сбора и +10% к производству).</li>
+      <li>После штаба 15 уровня приоритет обязательных зданий: Дозорная башня (ящики форпоста) → Боевой центр (значки победы; размер сбора и войска Т6) → Лаборатория 25 (порог технологий Т6).</li>
+      <li>С ранних дней копите <b>нефть</b> — войска Т6 съедают её тоннами.</li>
+      <li>Сначала максимум 30 кликов помощи от альянса, потом ускорения — иначе экономия сгорает.</li>
+    </ul>
+  </div>
+
+  <h2>Альянс</h2>
+  <div class="card sm">
+    <ul>
+      <li><b>Помощь</b> — до 30 кликов на стройку/исследование/лечение, экономит тонны ускорений.</li>
+      <li><b>Поддержка героя</b> — герой помогает союзникам в «Z-вирусе»: 1000 очков за помощь, до 5000 в день — главный источник очков альянса.</li>
+      <li><b>Территория</b> — сбор в границах альянса безопасен; узлы капают в склад альянса.</li>
+      <li><b>Магазин</b> — очки тратятся на ускорения, ресурсы, предметы героев.</li>
+      <li><b>Сборы</b> — еженедельные PvE-сборы на Многоножку; размер сбора задаёт Боевой центр; договоритесь, кто какой тип войск качает.</li>
+    </ul>
+  </div>
+
+  <h2>Ивенты</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Наградные земли (королевская битва)</h3><p class="sm">Заходить с лучшими войсками, <b>один тип</b> (обычно райдеры). Сначала фарм наёмников (80–360 тыс. мощи), PvP — ближе к концу; держаться белой зоны; брать до 3 баффов, золотые баффы — из воздушных грузов.</p></div>
+    <div class="card"><h3>Война Генезиса (межсерверная)</h3><p class="sm">Кросс-серверный кубковый турнир альянсов, 3 карты, супероружие из усиленной охоты. Заранее назначить лидеров сборов по типам (стрелки — Джулия/Бард, райдеры — Феликс/Чейзи, пехота — Миямото/Эдди) + запасных; разведка перед каждым сбором; Бьянка — поддержка в каждой волне.</p></div>
+    <div class="card"><h3>Верховный командующий</h3><p class="sm">Многодневный ивент с фазами-темами, кап 100 млн очков в день. Готовить: стрелы 1000–3000, ускорения ~200 дней, 135+ фрагментов пазла. Вливать предметы строго в день их темы!</p></div>
+    <div class="card"><h3>Водный мир и прочие</h3><p class="sm">Водный мир — еженедельный мини-режим: важнее активность и тайминг, а не сила. Рейд на остров — самый новичковый из больших ивентов. Кровавый бренди — окно траты кристаллов с бонусом. Ротация больших: Рейд на остров → Война Генезиса → Рейд на архипелаг / Лига альянсов.</p></div>
+    <div class="card"><h3>Декабрь 2026: коллаборация Dune: Part Three</h3><p class="sm">Кроссовер с кинематографичной «Дюной» стартовал 19 ноября: тематические ивенты, награды и код <b>DLSDUNE3</b>. Активные коды месяца смотрите во вкладке «Коды» — декабрь богат на праздничные коды (XMAS-серия традиционно выходит ближе к 20-м числам).</p></div>
+  </div>
+
+  <h2>Прокачка героев</h2>
+  <div class="card sm">
+    <ul>
+      <li>Боевые учебники (100 опыта) — только основным героям, «равномерная прокачка запрещена».</li>
+      <li>Звёзды открывают боевые скиллы; порядок прокачки скиллов важен — смотрите карточки героев.</li>
+      <li>Фрагменты: расширенный поиск в Полицейском участке (путь к легендарным), золотой пазл (бесплатно с VIP 9), с VIP 13 — ежедневные легендарные фрагменты.</li>
+      <li>Экипировка: всё одному главному герою, лишнее разбирать. Путь: 5★ фиолетовая → 5★ золотая → красная/белая. Кристаллы в Тайный арсенал — после VIP и героев.</li>
+      <li>Звери: важна синергия скиллов, а не статы; основной + зверь-помощник дают множители урона.</li>
+    </ul>
+  </div>
+
+  <h2>Без доната: порядок трат кристаллов</h2>
+  <div class="card sm">
+    <ol>
+      <li><b>VIP 6</b> (вторая очередь) → <b>VIP 9</b> (ежедневные фрагменты).</li>
+      <li>Боевой центр + Дозорная башня 25 (значки победы/ящики — путь к Т6, крупнейший скачок силы).</li>
+      <li>Счастливая рулетка на Тома → расширенные поиски → Тайный арсенал.</li>
+    </ol>
+    <p class="mut">Донат ускоряет в 2–3 раза, но у игрока без доната есть точки выравнивания: тир войск (одна ветка до Т5–Т6), одна линия героев, дисциплина по ивентам и сильный альянс. Никогда не менять кристаллы на стройку/ресурсы; тратить во время акций с возвратом и пересекающихся ивентов.</p>
+  </div>
+
+  <h2>Военная механика: госпиталь и лечение</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Вместимость одного госпиталя</h3>
+      <table class="sm"><tr><th>Уровень</th><th>Раненых</th></tr>
+      <tr><td class="sc">5</td><td class="sc">10 000</td></tr>
+      <tr><td class="sc">10</td><td class="sc">21 000</td></tr>
+      <tr><td class="sc">15</td><td class="sc">37 000</td></tr>
+      <tr><td class="sc">20</td><td class="sc">58 000</td></tr>
+      <tr><td class="sc">25</td><td class="sc">90 000</td></tr></table>
+      <p class="sm mut">Копии госпиталей открываются уровнями штаба — вместимость суммируется. Раненые в госпитале не едят ресурсы.</p></div>
+    <div class="card"><h3>Кто попадает в госпиталь, а кто умирает</h3>
+      <ul class="sm">
+        <li>PvE на карте (зомби, тайлы) и PvP в поле → раненые в госпиталь.</li>
+        <li><b>Штурм чужого убежища → ваши войска погибают сразу</b>, минуя госпиталь.</li>
+        <li>Оборона своего убежища → раненые; при переполнении госпиталя — гибель безвозвратно.</li>
+        <li>Лечить сразу после боя — лечение всегда дешевле потери бойца. «Эликсиры спасения» — мгновенное лечение.</li>
+      </ul></div>
+  </div>
+
+  <h2>Защита убежища</h2>
+  <div class="card sm">
+    <ul>
+      <li><b>Щит мира:</b> новичку — до 3 дней; любая атака или разведка <b>мгновенно снимает щит</b>. Цена: 8 ч = 600 кристаллов. В дни «боевой горячки» щит может быть недоступен — ставьте заранее.</li>
+      <li><b>Гарнизон:</b> держите пару героев обороны (классика — Виктор + Джейкоб); союзники могут слать подкрепления (лимит зависит от Центра альянса).</li>
+      <li><b>Проигрыш обороны</b> — это раненые + грабёж ресурсов сверх защиты склада. Здания не разрушаются, но щит сам не вернётся.</li>
+      <li>Ставить щит бессмысленно, если ресурсы и так в пределах защиты склада.</li>
+    </ul>
+  </div>
+
+  <h2>Сборы (rally): как это работает</h2>
+  <div class="card sm">
+    <ul>
+      <li>Размер сбора задаёт <b>Боевой центр</b>: ур. 9 → 400 000 войск, ур. 15 → 840 000, к 25 → ~2 млн. Центр качается «Значками победы» за урон в сборах — рост лимита сам завязан на участие.</li>
+      <li><b>Лидер сбора</b> задаёт баффы: его таланты, ярость и буст типа войск. Присоединяйтесь <b>тем типом, что бустит лидер</b> — смешанный состав режет суммарный урон.</li>
+      <li>Войска должны <b>успеть дойти до точки сбора</b> до конца таймера — не успел, отряд вернулся, в бою не участвовал.</li>
+      <li>Контр-матчап решает: против пехотного гарнизона — сбор стрелков, против стрелков — пехота, против райдеров — пехота. Сначала разведка!</li>
+      <li>В большом сборе полезен отряд поддержки Бьянки. Награда за PvE-босса (Многоножка) — углеродистая сталь на экипировку.</li>
+    </ul>
+  </div>
+
+  <h2>Миграция и серверы</h2>
+  <div class="card sm">
+    <ul>
+      <li>Цикл сервера: <b>90 дней строительного периода + 90 полуоткрытого</b>. На сервер в строительном периоде нельзя переехать со штабом <b>10+</b> — главная причина неудачных миграций.</li>
+      <li>Условия переезда: очереди простаивают, вы не в бою/марше, вы не лидер альянса, ресурсы в пределах защиты склада, целевой регион старше ~30 дней.</li>
+      <li>После переезда убежище появится в случайной точке; часть ивентовых очков обнулится. Дальше — направленным релокатором к альянсу.</li>
+      <li><b>Телепорт новичка</b> используйте, пока штаб маленький — потом он бесполезен.</li>
+    </ul>
+  </div>
+
+  <h2>Карта, зомби и переобучение</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Зомби и разведка</h3><ul class="sm">
+      <li>Уровни зомби открываются последовательно: нельзя бить 5-й, пока не убиты 1–4. Чем выше уровень — тем жирнее награды (опыт героев, ресурсы, боевые учебники).</li>
+      <li>Лупа на главном экране: выберите тип и уровень — подсветит ближайших. Лайфхак: ищите уровнем ниже максимума рядом с базой и бейте по очереди всеми отрядами.</li>
+      <li>Перед PvP-целью — разведка, потом сбор под контр-состав.</li></ul></div>
+    <div class="card"><h3>Переобучение войск</h3><ul class="sm">
+      <li>Старые войска конвертируются в новый тир в окне казарм — это <b>дешевле и в ~5 раз быстрее</b>, чем тренировать с нуля.</li>
+      <li>Стратегия: тренируйте войска на тир ниже максимального каждый день, а массовое переобучение приберегите под фазу тренировки «Верховного командующего» (очки засчитываются, Т5→Т6 — за разницу).</li></ul></div>
+  </div>
+  <div class="tip sm">📌 <b>Про «ряды»:</b> в обычных боях и сборах расстановки нет — бой автоматический, решают состав пары героев и контр-матчап. Расстановка есть только на Арене Дума: танки в первый ряд, урон во второй, один отряд урона — на фланг.</div>
+
+  <h2>Дерево исследований: приоритеты</h2>
+  <div class="card sm">
+    <ul>
+      <li><b>Штаб 7:</b> первым — «Резка стали» (открывает добычу стали отрядами).</li>
+      <li><b>Штаб 11:</b> «Бурение скважин» (нефть) → «Химическая технология» до 5; параллельно военные ветки и грузовики до Т3.</li>
+      <li>Раннюю экономику игнорировать — добирается авторазведкой; ветку блокирует только «Добыча кристаллов» (1 уровень).</li>
+      <li><b>Штаб 16+:</b> открыть Т3; «Тяжёлая промышленность» и «Высшая наука» до 9–10; <b>Т4 — только под тип своих героев</b> (исследовать все типы — классическая ошибка, кончаются ускорения).</li>
+      <li>Альянс-технологии: в дни «Века науки» приоритет — «Признание альянса» (еженедельные значки); вне ивентов — не более ~20% значков в исследования.</li>
+    </ul>
+  </div>
+
+  <h2>VIP подробно</h2>
+  <div class="card sm">
+    <table class="sm"><tr><th>Уровень</th><th>Что даёт</th><th>Кому</th></tr>
+    <tr><td class="sc">6</td><td>Вторая постоянная очередь стройки (с премиум-пропуском — третья)</td><td>Всем, первая цель</td></tr>
+    <tr><td class="sc">9</td><td>Ежедневный бесплатный золотой пазл</td><td>Средняя цель</td></tr>
+    <tr><td class="sc">13</td><td>Ежедневные фиксированные легендарные фрагменты (~3/день)</td><td>Главная цель без доната</td></tr>
+    <tr><td class="sc">14</td><td>Оптимизация трат кристаллов</td><td>Средний донат</td></tr>
+    <tr><td class="sc">17–18</td><td>Скорость марша, топовые баффы</td><td>Киты</td></tr></table>
+    <p class="sm mut">Официальной таблицы очков нет. Оценки игроков: VIP 9 ≈ 150 тыс. очков, уровень 12 ≈ 600 тыс. суммарно, VIP 13 — больше 1 млн. Шаги после 11–12 растут: 400 тыс.+ за уровень.</p>
+  </div>
+
+  <h2>Экипировка и звери</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Экипировка</h3><ul class="sm">
+      <li>Разблокировка: Мастерская на штабе 12 → <b>первым нож</b> (+скорость стройки); на штабе 15 — сумка (важнее обуви и пистолета).</li>
+      <li>Путь: фиолет 5★ → золото 5★ → красная. Всё — <b>одному главному герою</b>, лишнее разбирать; экипировка не усиливает помощника.</li>
+      <li>Вещи привязаны к типу войск: пехотный буст на райдерской вещи бесполезен — переролливайте. Универсальны только Device-вещи.</li>
+      <li>Золотые чипы отточки — только на вещи высшего качества; 150 фиолетовых чипов обмениваются на гарантированный максимальный ролл.</li></ul></div>
+    <div class="card"><h3>Звери (биозвери)</h3><ul class="sm">
+      <li>Открываются на базе биозверей (~штаб 12–13). Ловля: быстрые поимки, «Вторжение зверя» (3 просьбы о помощи/день — не пропускать), ежедневный отлов.</li>
+      <li>Бой: первым бьют зверя противника, излишек урона уходит по войскам. Помощник передаёт до 70% характеристик.</li>
+      <li>Роли: поле — Конь/Тигр; сборы — Бык (крит); гарнизон — Панголин. <b>Рино — лучший долгосрочный помощник</b> (не ест легендарные фрагменты).</li>
+      <li>Чипы зверей: 6 слотов, порядок прокачки — мозг → позвоночник → правая рука → ноги → левая рука. Шанс крита/комбо = атака/(атака+600): 600 → 50%. Полный разбор — во вкладке «Звери».</li>
+      <li>Старт: медуза ~40 + Эш Сейбер ~40, дальше обычные/необычные — дают больше мощи. Не качать всех равномерно.</li></ul></div>
+  </div>
+
+  <h2>Ежедневная рутина</h2>
+  <div class="card sm">
+    <ol>
+      <li>Определить цель дня (сбор? зомби? копить ускорения под ивент?).</li>
+      <li><b>Таинственный торговец</b> — первым делом (исчезает); брать за ресурсы, кристальные позиции игнорировать.</li>
+      <li>Центр доставки: 4 своих грузовика + 5 грабежей (отправлять утром; перед грабежом включить «только другие регионы» и не трогать дружественные альянсы).</li>
+      <li>Полицейский участок: бесплатные поиски при каждом входе; 1 расширенный поиск в день.</li>
+      <li>Радарная станция: всё, кроме босса-черепа.</li>
+      <li>Сбор ресурсов → Арена Судного дня (5 бесплатных боёв — опыт без потерь) → Наградные земли, когда активны.</li>
+      <li>Почта → Новости (2 розыгрыша очков в день).</li>
+      <li>Донаты альянсу (шкала ~30 тиков, расходовать раз в ~10 ч), до 30 кликов помощи, очереди не простаивают, сбор всегда идёт.</li>
+    </ol>
+  </div>
+
+  <h2>Ошибки мидгейма (штаб 15–22)</h2>
+  <div class="card sm">
+    <ul>
+      <li>Распылять опыт и фрагменты на обычных/элитных героев — основные отстают, прогресс тупиковый.</li>
+      <li>Исследовать Т4 на все типы войск вместо одного — своего.</li>
+      <li>Идти в сборы без мощи: Улей 2 — от 250 тыс., Улей 3 — ~350 тыс. с Т3, Улей 4 — нужен Т4. Не кидать в сборы грузовики и Т1.</li>
+      <li>Качать обычного героя до 6★/50 уровня — после легендарного ранга цена опыта резко взлетает.</li>
+      <li>Кристаллы мимо приоритета (рулетки/гача вместо VIP → Боевой центр); «Копилка» — ловушка, выгоды нет.</li>
+      <li>Чипы зверям без роли и со смешанными стихиями; ранний левый слот чипов.</li>
+      <li>Сидеть в мёртвом альянсе — без донатов, исследований и вышек прогресс замедляется катастрофически.</li>
+      <li>Донат без цели: против старых китов шансов нет; единственное окно доминирования — первые 30 дней сервера.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= СООБЩЕСТВА ================= -->
+<section class="tab" id="tab-community">
+  <h2>Telegram-каналы <span class="mut sm">(проверено 07.12.2026)</span></h2>
+  <table>
+    <tr><th>Канал</th><th>Кто это</th><th>Что даёт</th><th>Вердикт</th></tr>
+    <tr><td><a href="https://t.me/DLS_RU" target="_blank">t.me/DLS_RU</a></td><td>Официальная группа IGG, ~36 тыс. подписчиков</td><td>Новости, советы, живое обсуждение (до 2,6 тыс. онлайн)</td><td>✅ Официальный, ядро RU-сообщества</td></tr>
+    <tr><td><a href="https://t.me/guidesgame" target="_blank">t.me/guidesgame</a></td><td>Фан-агрегатор кодов (ведёт сайт guidesgame.ru)</td><td>Промокоды Doomsday и других игр, ежемесячные подборки</td><td>✅ Лучший источник актуальных кодов</td></tr>
+    <tr><td><a href="https://t.me/ayplaydoom" target="_blank">t.me/ayplaydoom</a></td><td>RU фан-канал</td><td>Архив видео-гайдов: миграция, Война за остров, Помпеи, Архипелаг</td><td>⚠️ Полезный архив, но не обновлялся с 2024</td></tr>
+    <tr><td><a href="https://t.me/doomsdaylastsurvivor" target="_blank">t.me/doomsdaylastsurvivor</a></td><td>Новый канал (создан 12.2025)</td><td>Постов практически нет</td><td>⚠️ Пустой, пользы нет</td></tr>
+    <tr><td><a href="https://t.me/mrhacker_dls" target="_blank">t.me/mrhacker_dls</a></td><td>«Боты и ручки для альянсов»</td><td>Сервисы автоматизации игры</td><td>🚩 <b>Запрещено правилами игры — бан аккаунта</b></td></tr>
+    <tr><td><a href="https://t.me/DoomsdayRu" target="_blank">t.me/DoomsdayRu</a> и подобные</td><td>Торговля аккаунтами</td><td>Купля-продажа «суперкитов»</td><td>🚩 Запрещено ToS, частый скам</td></tr>
+  </table>
+  <div class="warn">⚠️ Канал t.me/lastsurvivornews — это другая игра «Last Survivor» (блокчейн-шутер), не путайте. Англоязычных Telegram-каналов по игре почти нет — комьюнити живёт в Discord.</div>
+
+  <h2>Discord, Reddit, YouTube</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Официальный Discord — <a href="https://discord.gg/doomsdaylastsurvivors" target="_blank">discord.gg/doomsdaylastsurvivors</a></h3>
+      <p class="sm">~411 тыс. участников, крупнейшая площадка игры: анонсы обновлений и кодов, чемпионат мира, помощь игрокам, поиск альянса. Для англоязычных — замена отсутствующих Telegram-каналов.</p></div>
+    <div class="card"><h3>Reddit — <a href="https://www.reddit.com/r/DoomsdayLastSurvivors/" target="_blank">r/DoomsdayLastSurvivors</a></h3>
+      <p class="sm">Живые обсуждения: советы новичкам, гайды, рекрутинг альянсов. Из недавнего: приоритет <b>углеродистой стали</b> везде, где возможно (гайд от игрока со штабом 21); копить фрагменты под ротацию «Верховного командующего»; тред «Little Known Information» с малоизвестными механиками.</p></div>
+    <div class="card"><h3>YouTube (RU)</h3>
+      <ul class="sm">
+        <li><b>IGROMIR</b> — плейлист гайдов: таланты (20 тыс. просмотров), «правильная прокачка героев» (28 тыс.), Мемуары апокалипсиса.</li>
+        <li><b>Bb1cko4ka</b> — разборы: цех, вторжение зверя, Помпеи «что по чем».</li>
+        <li><b>UCHIHA_TV</b> — прокачка Ривена и Миямото.</li>
+        <li><a href="https://www.youtube.com/@DoomsdayLastSurvivors" target="_blank">Официальный канал</a> — 39,8 тыс., трейлеры и анонсы.</li>
+      </ul></div>
+    <div class="card"><h3>Инструменты и сайты</h3>
+      <ul class="sm">
+        <li><a href="https://wiki.doomsday-platform.ru/" target="_blank">wiki.doomsday-platform.ru</a> — таблицы прямо из файлов клиента: 34 здания, герои, войска, 130 исследований. Самый точный справочник.</li>
+        <li><a href="https://dlstop.ru/" target="_blank">dlstop.ru</a> — калькулятор очков «Верховного командиру» по всем 6 фазам.</li>
+        <li><a href="https://dls-tools.com/" target="_blank">dls-tools.com</a> — калькуляторы затрат на героев.</li>
+        <li><a href="https://guidesgame.ru/podarochnye-kody/doomsday-last-survivors-kody/" target="_blank">guidesgame.ru</a> и <a href="https://www.dudcode.com/code/doomsday-last-survivors-codes/" target="_blank">dudcode.com</a> — трекеры промокодов.</li>
+        <li><a href="https://rallycodes.com/games/doomsday-last-survivors/" target="_blank">rallycodes.com</a> — коды с голосованием игроков «работает / не работает»; новый код в среднем раз в 6 дней.</li>
+        <li><a href="https://www.bluestacks.com/blog/redeem-codes/doomsday-last-survivors-redeem-code-en.html" target="_blank">BlueStacks</a> и <a href="https://www.ggrecon.com/guides/doomsday-last-survivors-codes/" target="_blank">GGRecon</a> — ежемесячные англоязычные подборки с архивом истёкших кодов.</li>
+        <li><a href="https://dls.igg.com/" target="_blank">dls.igg.com</a> — официальный сайт: загрузки и соцсети.</li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- ================= КОДЫ ================= -->
+<section class="tab" id="tab-codes">
+  <h2>Подарочные коды <span class="mut sm">(проверено 01–07.12.2026; источники: RallyCodes, BlueStacks, GGRecon, BoostBot, Reddit r/DoomsdayLastSurvivors)</span></h2>
+  <div class="tip">📌 <b>Как ввести:</b> портрет (левый верхний угол) → <b>Настройки</b> → иконка подарка / «Gift Code» → ввести код латиницей → «Обмен». Награды приходят в игровую почту.</div>
+  <div class="warn">⚠️ Код не работает? Причины: <b>истёк</b> (живут 1–3 недели), <b>регистр</b> (вводите точно как написано, лучше копировать), <b>1 раз на аккаунт</b>, <b>регион/сервер</b>, у DLS001 и DLSZOMBIE — <b>только новые аккаунты</b>. Новые коды выходят в среднем раз в 6 дней — следите в Discord и Telegram ниже.</div>
+  <div id="codeList"></div>
+</section>
+
+<div class="creator">
+  <div class="zrole">Приложение создал</div>
+  <div class="zname" id="zName" title="Нажмите, чтобы скопировать ник">R҉u҉s҉O҉B҉R</div>
+  <div class="zrole" style="margin-top:10px">Хотите поддержать создателя? 🪙 <span class="gold">💰</span> Донат принимается <b>золотом в игре</b> — найдите игрока <b style="color:var(--acc)">R҉u҉s҉O҉B҉R</b> и отправьте подарком 💛</div>
+  <button class="zbtn" id="zCopy">📋 Скопировать ник</button>
+</div>
+<div class="ztoast" id="zToast">Ник скопирован!</div>
+
+<footer>
+  Приложение создал <b style="color:var(--acc)">R҉u҉s҉O҉B҉R</b> · <span id="verLabel"></span> · <a href="#" id="updCheck" style="color:var(--acc)">проверить обновления</a> · Неофициальный фан-справочник по игре Doomsday: Last Survivors (IGG). Данные: pocketgamer, allclash, packsify, ldshop, appgamer, wiki.doomsday-platform.ru (таблицы из клиента игры), dls-tools, doomsdayls.ru, dlstop.ru, doomsdaychat.ru, guidesgame, dudcode, Telegram (t.me/DLS_RU, t.me/guidesgame), Discord и Reddit-сообщества — декабрь 2026. Часть тир-листов противоречива, спорные места помечены «≈». Игра периодически обновляется — числа могли измениться.
+</footer>
+</div>
+
+<div class="modal" id="heroModal"><div class="modal-card" id="heroModalCard"></div></div>
+<button id="toTop" title="Наверх">↑</button>
+<script src="heroes-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
