@@ -727,7 +727,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.4.0';
+const APP_VERSION_FALLBACK='1.5.0';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
@@ -810,4 +810,351 @@ async function checkUpdates(manual){
   boot();
   const ck=document.getElementById('updCheck');
   if(ck)ck.onclick=function(e){e.preventDefault();checkUpdates(true);};
+})();
+
+/* ================= v1.5.0: НОВЫЕ ФУНКЦИИ ================= */
+
+/* ---- Переключение вкладок программно (для поиска) ---- */
+function goTab(t){
+  const btn=document.querySelector('nav button[data-t="'+t+'"]');
+  if(btn)btn.click();
+}
+
+/* ---- Ежедневный чеклист: редкие дела + синхронизация с вкладкой ---- */
+const RARE_DAILY=[
+ 'Ловушка сейсмической волны (Антпед) — ралли альянса',
+ 'Медвежья ловушка / боссы альянса по расписанию',
+ 'Купоны и наборы: недельные лимитированные',
+ 'Обмен в торговом посту — лимиты недели',
+ 'Разобрать склад: ускорения, бусты, ресурсы — не копить сверх лимита',
+ 'Проверить новые коды (вкладка «Коды»)',
+ 'Записаться в ралли на ивент-босса / собрать войска к КВ'
+];
+const CLKEY='dls_cl_rare_v1';
+let clRare={day:today,done:[]};
+try{clRare=JSON.parse(localStorage.getItem(CLKEY)||'')||clRare;}catch(e){}
+if(clRare.day!==today){clRare={day:today,done:[]};}
+function saveClRare(){try{localStorage.setItem(CLKEY,JSON.stringify(clRare))}catch(e){}}
+function renderClRare(){
+  const el=$('clRare');if(!el)return;
+  el.innerHTML=RARE_DAILY.map((t,i)=>'<label class="clrow'+(clRare.done.includes(i)?' done':'')+'"><input type="checkbox" data-cr="'+i+'"'+(clRare.done.includes(i)?' checked':'')+'><span>'+t+'</span></label>').join('');
+}
+document.addEventListener('change',e=>{
+  const i=+e.target.getAttribute('data-cr');
+  if(isNaN(i))return;
+  if(e.target.checked){if(!clRare.done.includes(i))clRare.done.push(i);}
+  else clRare.done=clRare.done.filter(x=>x!==i);
+  saveClRare();renderClRare();
+});
+renderClRare();
+/* заметки */
+(function(){
+  const ta=$('userNotes'),st=$('notesSaved');if(!ta)return;
+  const NKEY='dls_notes_v1';
+  ta.value=localStorage.getItem(NKEY)||'';
+  let tm=null;
+  ta.addEventListener('input',()=>{
+    try{localStorage.setItem(NKEY,ta.value);}catch(e){}
+    if(st){st.textContent='Сохранено ✓';clearTimeout(tm);tm=setTimeout(()=>st.textContent='',1500);}
+  });
+})();
+/* синхронизация домашнего чеклиста и вкладки: домашний рендерим в оба места */
+(function(){
+  const home=$('dailyList'),tab=$('clDaily');if(!home||!tab)return;
+  const oldRender=renderDaily;
+  window.renderDaily=function(){
+    oldRender();
+    tab.innerHTML=home.innerHTML;
+    updClBar();
+  };
+  tab.addEventListener('change',e=>{
+    const i=+e.target.getAttribute('data-d');if(isNaN(i))return;
+    if(e.target.checked){if(!daily.done.includes(i))daily.done.push(i);}
+    else daily.done=daily.done.filter(x=>x!==i);
+    saveDaily();renderDaily();
+  });
+  function updClBar(){
+    const bar=$('clBarFill'),stat=$('clStat');if(!bar||!stat)return;
+    const d=daily.done.length,r=clRare.done.length,tot=DAILY.length+RARE_DAILY.length,done=d+r;
+    bar.style.width=Math.round(done/tot*100)+'%';
+    stat.textContent='Дейлики: '+d+' из '+DAILY.length+' · Редкие: '+r+' из '+RARE_DAILY.length+' · Всего '+Math.round(done/tot*100)+'% дня';
+  }
+  updClBar();
+})();
+
+/* ---- Календарь ивентов: встроенный + автоподхват events.json с GitHub ---- */
+const BAKED_EVENTS=[
+ {n:'Ловушка сейсмической волны (Антпед)',when:'weekly',day:1,desc:'Альянсовое ралли на босса. R4/R5 выставляют ловушку, обычно в понедельник. Награда — карбон на вооружения. Приоритет: стрелки, моно-ралли.',tags:['альянс','карбон','ралли']},
+ {n:'Верховный командующий',when:'cycle',desc:'Марафон очков по фазам (ускорения, стройка, переобучение, транспорт). Кап 100 млн очков в день. Готовьте стрелы, ускорения и фрагменты пазла заранее — см. калькулятор.',tags:['личный','очки']},
+ {n:'Карнавал / Сезонный магазин',when:'cycle',desc:'Обмен валюты события на фрагменты героев, чипы и материалы. Не сливайте валюту в первые дни — дорогие товары приходят к концу.',tags:['магазин']},
+ {n:'Зомби-нашествие / волны',when:'cycle',desc:'Оборона от волн зомби: гарнизонные герои и щиты. Проверьте войска в убежище заранее.',tags:['гарнизон']},
+ {n:'Биохимическое безумие (чипы)',when:'cycle',desc:'Главный источник легендарных чипов зверей. Лицензии переносятся после ивента, проходки — нет: тратите до конца. Зоны x2: Лаковая расщелина, Гнилой лес, Падальское болото, Стальные руины.',tags:['звери','чипы']},
+ {n:'День благодарности / коллаборации',when:'cycle',desc:'Сезонные ивенты с бесплатными кодами и фрагментами — следите за вкладкой «Коды».',tags:['коды']}
+];
+let EVENTS=BAKED_EVENTS.slice();
+let eventsFromBaked=true;
+function nextMonday(){
+  const d=new Date();d.setHours(0,0,0,0);
+  const add=(8-d.getDay())%7||7;
+  return new Date(d.getTime()+add*864e5);
+}
+function evStatus(ev){
+  if(ev.when==='weekly'){
+    const nm=nextMonday(),now=new Date();
+    const dd=Math.ceil((nm-now)/864e5);
+    return '<span class="evst">Следующий: понедельник, через '+dd+' дн.</span>';
+  }
+  return '<span class="evst">Циклический — время смотрите в анонсах сервера</span>';
+}
+function renderEvents(){
+  const el=$('evList');if(!el)return;
+  el.innerHTML=EVENTS.map(ev=>'<div class="ev"><h3>'+ev.n+'</h3>'+evStatus(ev)+
+    '<p class="sm">'+(ev.desc||'')+'</p>'+
+    ((ev.tags&&ev.tags.length)?'<div class="evmeta">'+ev.tags.map(t=>'<span class="chip">'+t+'</span>').join('')+'</div>':'')+
+    '</div>').join('');
+}
+function fmtEvDate(iso){
+  try{return new Date(iso).toLocaleDateString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});}catch(e){return iso;}
+}
+(function(){
+  const sync=$('evSync');
+  const url='https://raw.githubusercontent.com/Rus12325/doomsday-guide/main/events.json';
+  fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(data=>{
+    if(Array.isArray(data)&&data.length){EVENTS=data;}
+    else if(data&&Array.isArray(data.items)&&data.items.length){EVENTS=data.items;EVENTS.updated=data.updated||'';}
+    eventsFromBaked=false;
+    if(sync)sync.textContent='✅ Календарь обновлён с GitHub'+(EVENTS.updated?(' — '+fmtEvDate(EVENTS.updated)):'')+'. Приложение подхватывает его автоматически при каждом запуске.';
+    renderEvents();
+  }).catch(()=>{
+    if(sync)sync.textContent='📅 Показан встроенный календарь (нет сети или файл ещё не залит). Даты цикличные и приблизительные (≈).';
+    renderEvents();
+  });
+})();
+renderEvents();
+
+/* ---- Поиск по всему справочнику (Ctrl+K) ---- */
+const TABS_TITLES={home:'Главная',heroes:'Герои',pairs:'Связки героев',beasts:'Звери',bear:'Антпед (Медведь)',talents:'Таланты',mech:'Механики',calc:'Калькуляторы',events:'Ивенты',checklist:'Чеклист',guides:'Гайды',community:'Сообщества',codes:'Коды'};
+const SEARCH_INDEX=[];
+HEROES.forEach(h=>{SEARCH_INDEX.push({t:h.n+' ('+(h.en||'')+') — '+h.b+', тир '+(h.tier||'—'),tab:'heroes',act:function(){openHero(h.id);},key:(h.n+' '+(h.en||'')).toLowerCase()});});
+PAIRS.forEach(p=>{SEARCH_INDEX.push({t:p.l+' + '+p.a+' — '+p.w,tab:'pairs',key:(p.l+' '+p.a).toLowerCase()});});
+BEAST_PAIRS.forEach(p=>{SEARCH_INDEX.push({t:p.l+' + '+p.s+' — звери, '+p.r,tab:'beasts',key:(p.l+' '+p.s).toLowerCase()});});
+Object.keys(TABS_TITLES).forEach(t=>{SEARCH_INDEX.push({t:TABS_TITLES[t],tab:t,key:TABS_TITLES[t].toLowerCase()});});
+CODES.forEach(c=>{SEARCH_INDEX.push({t:'Код '+c.c+' — '+(c.s||c.u||''),tab:'codes',key:c.c.toLowerCase()});});
+[['Состав марша','calc'],['Сбор ресурсов','calc'],['Контр-пик','calc'],['Конвертер ускорений','calc'],['Верховный командующий','calc'],['Осколки и бейджи','calc'],['Состав марша под цель','calc'],['Планировщик звёзд чипов','beasts'],['Калькулятор шанса крита','beasts'],['Стоимость штаба','calc']].forEach(x=>{SEARCH_INDEX.push({t:x[0],tab:x[1],key:x[0].toLowerCase()});});
+['Антпед','Ловушка сейсмической волны','карбон','Battle Fever','ошибки охоты'].forEach(k=>{SEARCH_INDEX.push({t:k,tab:'bear',key:k.toLowerCase()});});
+function openSearch(){
+  $('searchModal').classList.add('on');
+  const inp=$('searchInp');inp.value='';renderSearch('');setTimeout(()=>inp.focus(),50);
+}
+function closeSearch(){$('searchModal').classList.remove('on');}
+function renderSearch(q){
+  q=q.trim().toLowerCase();
+  const el=$('searchRes');if(!el)return;
+  if(!q){el.innerHTML='<p class="mut sm">Введите героя, зверя, термин или раздел. Например: «Феликс», «чипы», «коды», «Антпед».</p>';return;}
+  const res=SEARCH_INDEX.filter(x=>x.key.includes(q)||x.t.toLowerCase().includes(q)).slice(0,20);
+  if(!res.length){el.innerHTML='<p class="mut sm">Ничего не найдено по «'+q+'».</p>';return;}
+  el.innerHTML=res.map((x,i)=>'<div class="sres" data-si="'+i+'"><span class="stab">'+TABS_TITLES[x.tab]+'</span>'+x.t+'</div>').join('');
+  el.onclick=function(e){
+    const row=e.target.closest('.sres');if(!row)return;
+    const x=res[+row.getAttribute('data-si')];
+    closeSearch();goTab(x.tab);
+    if(x.act)x.act();
+  };
+}
+$('searchBtn').onclick=openSearch;
+$('searchClose').onclick=closeSearch;
+$('searchModal').addEventListener('click',e=>{if(e.target.id==='searchModal')closeSearch();});
+$('searchInp').addEventListener('input',()=>renderSearch($('searchInp').value));
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();}
+  if(e.key==='Escape'&&$('searchModal').classList.contains('on'))closeSearch();
+});
+
+/* ---- Контр-пики: матрица ---- */
+const SQUADS=['Феликс+Чейзи','Джулия+Бард','Белла+Элена','Виктор+Джейкоб','Бойд+Ривен','Стелла+Сакура'];
+const COUNTERS=[
+ {a:'Белла+Элена',b:'Феликс+Чейзи',w:'Мгновенный взрыв убивает пачку, пока та раскачивает стаки урона.'},
+ {a:'Белла+Элена',b:'Бойд+Ривен',w:'Белла пробивает щиты — стена без щитов просто разваливается.'},
+ {a:'Джулия+Бард',b:'Феликс+Чейзи',w:'Безмолвие отключает активы, залп по площади выкашивает строй до стаков.'},
+ {a:'Джулия+Бард',b:'Бойд+Ривен',w:'Урон по площади обходит щиты и бьёт по всему гарнизону разом.'},
+ {a:'Виктор+Джейкоб',b:'Джулия+Бард',w:'Контроль урона режет скилловый урон — стрелковая мета теряет главную силу.'},
+ {a:'Чейзи+Виктор',b:'Джулия+Бард',w:'Наказывает стрелковые пачки: танк держит залп, ответка добивает.'},
+ {a:'Бойд+Ривен',b:'Белла+Элена',w:'Против разового взрыва хватает живучести: один залп стену не убивает — и Бойд бьёт ответкой.'},
+ {a:'Стелла+Сакура',b:'Миямото+Эдди',w:'Лечение и баффы переваривают ответный урон толпы в затяжном бою.'}
+];
+function renderCounters(){
+  const el=$('cpTable');if(!el)return;
+  let html='<tr><th>↓ бьёт · проигрывает →</th>'+SQUADS.map(s=>'<th>'+s+'</th>').join('')+'</tr>';
+  SQUADS.forEach(a=>{
+    html+='<tr><th>'+a+'</th>';
+    SQUADS.forEach(b=>{
+      if(a===b){html+='<td class="sc mut">—</td>';return;}
+      const beat=COUNTERS.find(c=>c.a===a&&c.b===b);
+      const lose=COUNTERS.find(c=>c.a===b&&c.b===a);
+      const ci=SQUADS.indexOf(a)+'-'+SQUADS.indexOf(b);
+      if(beat)html+='<td class="cp-cell beats" data-cp="'+ci+'">побеждает</td>';
+      else if(lose)html+='<td class="cp-cell loses" data-cp="'+ci+'">проигрывает</td>';
+      else html+='<td class="cp-cell mut">равно</td>';
+    });
+    html+='</tr>';
+  });
+  el.innerHTML=html;
+  el.onclick=function(e){
+    const td=e.target.closest('.cp-cell');if(!td)return;
+    const pr=td.getAttribute('data-cp').split('-');
+    if(!pr||pr.length<2)return;
+    const a=SQUADS[+pr[0]],b=SQUADS[+pr[1]];
+    const m=COUNTERS.find(c=>(c.a===a&&c.b===b)||(c.a===b&&c.b===a));
+    alert(m?('«'+a+'» против «'+b+'»:\n\n'+m.w):'Явного преимущества нет — решают звёзды, войска и таланты.');
+  };
+}
+renderCounters();
+
+/* ---- Калькулятор состава марша под цель ---- */
+const MARCH_PRESET={
+ rally:{shares:{Пехота:34,Райдеры:33,Стрелки:33},lead:'Феликс+Чейзи (райдеры) или Стелла+Сакура (пехота)',note:'Подстройте под состав врага: контр-пик решает больше процентов. Баффы «к ралли» (Хэнк) усиливают удар.'},
+ field:{shares:{Пехота:25,Райдеры:40,Стрелки:35},lead:'Чейзи+Рубина или Феликс+Джанет (скорость марша)',note:'В поле важна скорость: райдеры догоняют марши и уходят от преследования.'},
+ bear:{shares:{Пехота:0,Райдеры:0,Стрелки:100},lead:'Джулия+Бард — урон-герои, не защитники',note:'Стрелки сильнее всего по Антпеду. Ограничьте ралли «только стрелки» (Боевой центр 20). Скаутните чужое убежище перед боем — Battle Fever +3% ATK.'},
+ gar:{shares:{Пехота:50,Райдеры:15,Стрелки:35},lead:'Виктор+Джейкоб, Бойд+Ривен — гарнизонные скиллы',note:'Пехота держит стену, стрелки отстреливаются с неё. Лечащим героям место здесь.'},
+ gather:{shares:{Райдеры:30,Стрелки:20,Транспорт:50},lead:'Александр Соколов, Крис, Джереми, Ся, Максин — сборщики',note:'Транспорт самый медленный, но везёт больше всего. Скорость марша (Джанет) экономит часы.'}
+};
+(function(){
+  const sel=$('mc_hq');if(!sel)return;
+  let opts='';
+  for(let i=1;i<=25;i++)opts+='<option value="'+i+'"'+(i===20?' selected':'')+'>Штаб '+i+'</option>';
+  sel.innerHTML=opts;
+})();
+function renderMarchComp(){
+  const out=$('mc_out');if(!out)return;
+  const goal=$('mc_goal').value||'rally',hq=Math.max(1,Math.min(25,+$('mc_hq').value||20));
+  const pr=MARCH_PRESET[goal]||MARCH_PRESET.rally;
+  const size=MARCH[hq][0],load=MARCH[hq][2];
+  const types=['Пехота','Райдеры','Стрелки','Транспорт'].filter(t=>pr.shares[t]);
+  out.innerHTML='<table><tr><th>Тип войск</th><th>Доля</th><th>Штук в марше</th></tr>'+
+    types.map(t=>'<tr><td>'+t+'</td><td class="sc">'+pr.shares[t]+'%</td><td class="sc">'+fmt(Math.round(size*pr.shares[t]/100))+'</td></tr>').join('')+
+    '<tr><td class="mut">Итого</td><td class="sc mut">'+types.reduce((s,t)=>s+pr.shares[t],0)+'%</td><td class="sc mut">'+fmt(size)+'</td></tr></table>'+
+    '<p class="sm"><b>Груз марша:</b> '+fmt(load)+' (перевозится за один рейс)</p>'+
+    '<p class="sm"><b>Лидер:</b> '+pr.lead+'</p><p class="sm mut">'+pr.note+'</p>';
+}
+if($('mc_goal'))$('mc_goal').onchange=renderMarchComp;
+if($('mc_hq'))$('mc_hq').onchange=renderMarchComp;
+renderMarchComp();
+
+/* ---- Калькулятор осколков навыков и бейджей ранга ---- */
+const SKILL_STEPS_LEG=[10,10,15,15,25,30,35,40,40,45,50,55,70,75,80,85]; /* 680 всего, dls-tools */
+const RANK_STEPS_LEG=[3,9,31,150,375]; /* до 6★, dls-tools */
+function renderAw(){
+  const out=$('aw_out');if(!out)return;
+  const mode=$('aw_mode').value||'skills',rar=$('aw_rar').value||'leg',day=+$('aw_day').value||10;
+  const progressRow=$('aw_progressRow'),starsRow=$('aw_starsRow'),tgtRow=$('aw_tgtRow');
+  if(mode==='skills'){
+    progressRow.style.display='';starsRow.style.display='none';tgtRow.style.display='none';
+    let total,label;
+    if(rar==='leg'){total=680;label='Легендарный: всего 680 осколков (16 шагов).';}
+    else if(rar==='colab'){total=1360;label='Коллаборационный легендарный: всего 1360 осколков (×2).';}
+    else{total=440;label='Элитный: всего 440 фиолетовых осколков.';}
+    const step=Math.max(0,Math.min(16,+$('aw_step').value||0));
+    let remaining;
+    if(rar==='leg')remaining=SKILL_STEPS_LEG.slice(step).reduce((a,b)=>a+b,0);
+    else remaining=Math.round(total*(16-step)/16); /* оценка для элитных и коллабораций */
+    out.innerHTML='<p class="sm">'+label+'</p><p class="sm">Пройдено шагов: <b>'+step+'</b> из 16 → осталось <b>'+fmt(remaining)+'</b> осколков.</p>'+
+      '<p class="sm">По '+fmt(day)+' осколков в день это ≈ <b>'+Math.ceil(remaining/day)+'</b> дн.</p>'+
+      (rar!=='leg'?'<p class="sm mut">Точная раскладка по шагам публиковалась только для обычных легендарных — остальное оценка.</p>':'');
+  }else{
+    progressRow.style.display='none';starsRow.style.display='';tgtRow.style.display='';
+    const cur=Math.max(1,Math.min(5,+$('aw_cur').value||1)),tgt=Math.max(cur,Math.min(6,+$('aw_tgt').value||cur));
+    if(rar==='elite'){
+      out.innerHTML='<p class="sm">Элитные герои качаются фиолетовыми бейджами — заметно дешевле. Точная раскладка по шагам в открытых источниках не публиковалась; сообщество отмечает: элита пробуждается «сама» за несколько месяцев обычной игры.</p>';
+    }else{
+      let need=0;const steps=[];
+      for(let s=cur;s<tgt;s++){need+=RANK_STEPS_LEG[s-1];steps.push(s+'→'+(s+1)+'★: '+RANK_STEPS_LEG[s-1]);}
+      out.innerHTML='<p class="sm">Легендарные золотые бейджи, '+cur+'★ → '+tgt+'★:</p>'+
+        (steps.length?'<p class="sm">'+steps.join(' · ')+'</p>':'<p class="sm">Уже на цели.</p>')+
+        '<p class="sm">Итого нужно: <b>'+fmt(need)+'</b> бейджей. По '+fmt(day)+' в день ≈ <b>'+Math.ceil(need/day)+'</b> дн. Всего до 6★: 569 бейджей.</p>';
+    }
+  }
+}
+if($('aw_mode'))$('aw_mode').onchange=renderAw;
+if($('aw_rar'))$('aw_rar').onchange=renderAw;
+['aw_step','aw_cur','aw_tgt','aw_day'].forEach(id=>{if($(id))$(id).oninput=renderAw;});
+renderAw();
+
+/* ---- Планировщик звёзд чипов ---- */
+const CHIP_SLOTS=['Мозг','Позвоночник','Левая рука','Правая рука','Левая нога','Правая нога'];
+let csVals={cur:[5,5,5,4,4,3],tgt:[5,5,5,5,5,5]};
+function csRender(which){
+  const wrap=$(which==='cur'?'cs_cur':'cs_tgt');if(!wrap)return;
+  wrap.innerHTML=CHIP_SLOTS.map((n,i)=>{
+    const v=csVals[which][i];
+    return '<div class="frow"><label>'+n+'</label><input type="number" min="0" max="5" value="'+v+'" data-cs="'+which+':'+i+'" style="max-width:80px"></div>';
+  }).join('');
+}
+function csCalc(){
+  const out=$('cs_out');if(!out)return;
+  const sum=a=>a.reduce((x,y)=>x+y,0);
+  const c=sum(csVals.cur),t=sum(csVals.tgt);
+  let verdict;
+  if(c<26)verdict='Сейчас ниже базы 26★ — сначала доберите до 26 (мозг/позвоночник/правая рука по 5).';
+  else if(c<29)verdict='26★ — база. До 29★ прирост почти неощутим — вложения лучше в помощника.';
+  else if(c<37)verdict='Мидгейм. 37★ дают около +6–7% урона — качайте только ключевых зверей.';
+  else if(c<40)verdict='37★. Для ралли/гарнизона цель 40★ (около +10–11% урона).';
+  else verdict='40★ — максимум целесообразных вложений: дальше отдача минимальная.';
+  out.innerHTML='<p class="sm">Сумма сейчас: <b>'+c+'★</b> · цель: <b>'+t+'★</b> · дельта: <b>+'+(t-c)+'★</b></p>'+
+    '<p class="sm">'+verdict+'</p>'+
+    '<p class="sm mut">Оценки отдачи — по сводкам сообщества (26/29/37/40★). Качайте мозг → позвоночник → правая рука, левая рука последней.</p>';
+}
+document.addEventListener('input',e=>{
+  const d=(e.target.getAttribute('data-cs')||'').split(':');
+  if(d.length!==2)return;
+  const v=Math.max(0,Math.min(5,+e.target.value||0));
+  csVals[d[0]][+d[1]]=v;csCalc();
+});
+csRender('cur');csRender('tgt');csCalc();
+
+/* ---- Экспорт пачки картинкой ---- */
+(function(){
+  const btn=$('sqExport');if(!btn)return;
+  btn.onclick=function(){
+    const L=HEROES.find(h=>h.id==+($('sqL').value||0));
+    if(!L){alert('Сначала выберите лидера пачки.');return;}
+    const H1=HEROES.find(h=>h.id==+($('sqH1').value||0));
+    const H2=HEROES.find(h=>h.id==+($('sqH2').value||0));
+    const goal=$('sqGoal')?$('sqGoal').value:'';
+    const outText=(($('sqOut').innerText||'').split('\n').map(s=>s.trim()).filter(Boolean)).slice(0,14);
+    const cv=document.createElement('canvas');cv.width=900;cv.height=560;
+    const g=cv.getContext('2d');
+    g.fillStyle='#14161a';g.fillRect(0,0,900,560);
+    g.fillStyle='#f0a832';g.fillRect(0,0,900,4);
+    g.font='bold 30px Arial';g.fillStyle='#f0a832';g.fillText('Моя пачка — Doomsday Guide',30,60);
+    g.font='15px Arial';g.fillStyle='#9aa3af';g.fillText('Создатель R҉u҉s҉O҉B҉R · Цель: '+goal,30,90);
+    const rows=[['Лидер',L.n+' ('+L.b+')']];
+    if(H1)rows.push(['Помощник 1',H1.n+' ('+H1.b+')']);
+    if(H2)rows.push(['Помощник 2',H2.n+' ('+H2.b+')']);
+    g.font='bold 20px Arial';
+    rows.forEach((r,i)=>{g.fillStyle='#e8e6e1';g.fillText(r[0]+':  '+r[1],30,140+i*34);});
+    g.font='15px Arial';
+    let y=140+rows.length*34+20;
+    outText.forEach(line=>{
+      if(y>530)return;
+      g.fillStyle=line.indexOf('—')===0?'#9aa3af':'#e8e6e1';
+      g.fillText(line.length>80?line.slice(0,78)+'…':line,30,y);y+=24;
+    });
+    const a=document.createElement('a');
+    a.download='doomsday-pack.png';
+    a.href=cv.toDataURL('image/png');
+    if(window.pywebview&&window.pywebview.api)alert('Картинка скачается как файл doomsday-pack.png.');
+    a.click();
+  };
+})();
+
+/* ---- Светлая тема ---- */
+(function(){
+  const btn=$('themeBtn');if(!btn)return;
+  const TKEY='dls_theme_v1';
+  if(localStorage.getItem(TKEY)==='light'){document.body.classList.add('light');btn.textContent='🌙';}
+  btn.onclick=function(){
+    const light=document.body.classList.toggle('light');
+    try{localStorage.setItem(TKEY,light?'light':'dark');}catch(e){}
+    btn.textContent=light?'🌙':'☀️';
+  };
 })();

@@ -121,6 +121,48 @@
   .dchk input{margin-right:7px}
   #toTop{position:fixed; right:16px; bottom:16px; display:none; background:#2a3550; color:#fff; border:1px solid #4a5f92; border-radius:50%; width:42px; height:42px; font-size:18px; cursor:pointer; z-index:40}
   #toTop.on{display:block}
+  /* Поиск */
+  #searchBtn{background:none; border:1px solid var(--line); color:var(--mut); border-radius:10px; padding:4px 12px; cursor:pointer; font-size:13px; margin-left:10px}
+  #searchBtn:hover{border-color:var(--acc); color:var(--acc)}
+  #searchModal .modal-card{max-width:560px}
+  #searchInp{width:100%; box-sizing:border-box; font-size:16px}
+  .sres{border-top:1px solid var(--line); padding:8px 4px; cursor:pointer; font-size:14px}
+  .sres:hover{background:var(--card2)}
+  .sres .stab{float:right; font-size:11.5px; color:var(--mut); border:1px solid var(--line); border-radius:8px; padding:0 7px}
+  .sres b{color:var(--acc)}
+  /* Тема */
+  #themeBtn{position:fixed; left:16px; bottom:16px; z-index:40; background:var(--card2); border:1px solid var(--line); color:var(--mut); border-radius:50%; width:42px; height:42px; font-size:18px; cursor:pointer}
+  #themeBtn:hover{border-color:var(--acc); color:var(--acc)}
+  body.light{--bg:#f2f3f5; --card:#ffffff; --card2:#eef0f3; --line:#d5d9e0; --txt:#23262b; --mut:#69707a}
+  body.light header{background:linear-gradient(160deg,#fdf3df,#ffffff 70%)}
+  body.light .rf.on,body.light .pfb.on{background:#ffe9c0; color:#23262b; border-color:var(--acc)}
+  body.light #toTop{background:#fff; color:#23262b; border-color:var(--acc)}
+  /* Чеклист */
+  .clrow{display:flex; align-items:center; gap:10px; border:1px solid var(--line); background:var(--card); border-radius:10px; padding:9px 14px; margin:6px 0; font-size:14.5px}
+  .clrow input{width:17px; height:17px; accent-color:var(--acc); cursor:pointer}
+  .clrow.done span{color:var(--mut); text-decoration:line-through}
+  .clrow .clhint{margin-left:auto; font-size:12px; color:var(--mut)}
+  .clbar{height:12px; background:var(--card2); border-radius:6px; overflow:hidden; margin:10px 0}
+  .clbar div{height:100%; background:linear-gradient(90deg,#f0a832,#ffd97e); width:0; transition:width .3s}
+  /* Ивенты */
+  .ev{border:1px solid var(--line); background:var(--card); border-radius:12px; padding:14px 16px; margin:10px 0}
+  .ev h3{margin:0 0 4px; color:var(--acc)}
+  .ev .evst{font-size:13px; font-weight:600}
+  .ev.live .evst{color:#3d9a50}
+  .ev.next .evst{color:#e6b45a}
+  .ev .sm{margin-top:6px}
+  .evmeta{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0}
+  .evmeta .chip{margin:0}
+  .evupd{font-size:12px; color:var(--mut)}
+  /* Контрпики */
+  .cp-cell{cursor:pointer; text-align:center; font-size:13px}
+  .cp-cell.beats{background:rgba(61,154,80,.18); color:#7fd99a}
+  .cp-cell.loses{background:rgba(192,57,43,.18); color:#e8918a}
+  /* Медведь */
+  .bearwave{border:1px solid var(--line); border-left:3px solid var(--acc); background:var(--card); border-radius:10px; padding:12px 14px; margin:8px 0}
+  /* Заметки */
+  .notesTa{width:100%; min-height:90px; box-sizing:border-box; background:var(--card2); border:1px solid var(--line); color:var(--txt); border-radius:10px; padding:10px; font:inherit; font-size:13.5px}
+  #toTop{right:16px; bottom:16px}
 </style>
 </head>
 <body>
@@ -137,12 +179,16 @@
   <button data-t="heroes">Герои</button>
   <button data-t="pairs">Связки героев</button>
   <button data-t="beasts">Звери</button>
+  <button data-t="bear">Медведь</button>
   <button data-t="talents">Таланты</button>
   <button data-t="mech">Механики</button>
   <button data-t="calc">Калькуляторы</button>
+  <button data-t="events">Ивенты</button>
+  <button data-t="checklist">Чеклист</button>
   <button data-t="guides">Гайды</button>
   <button data-t="community">Сообщества</button>
   <button data-t="codes">Коды</button>
+  <button id="searchBtn" title="Ctrl+K">🔍 Поиск</button>
 </div></nav>
 
 <div class="wrap">
@@ -217,6 +263,10 @@
   </div>
   <div id="pairBuilder" class="grid g2"></div>
 
+  <h2>Контр-пики: кто кого наказывает</h2>
+  <p class="sm mut">Нажмите на клетку — покажет пару и объяснение. Зелёное — «А» бьёт «Б», красное — «А» проигрывает «Б».</p>
+  <table id="cpTable"></table>
+
   <h2 style="margin-top:26px">Моя пачка — проверка состава</h2>
   <p class="sm mut">Соберите марш: лидер + до двух помощников. Разберу плюсы и минусы: совпадение веток (чьи баффы работают), ярость, лечение и щиты, контроль, урон по площади — под выбранную цель.</p>
   <div class="filters">
@@ -226,6 +276,7 @@
     <select id="sqGoal"><option>Поле</option><option>Гарнизон</option><option>Сбор (атака)</option><option>Сбор ресурсов</option></select>
   </div>
   <div id="sqOut"></div>
+  <button id="sqExport" class="rf" style="margin-top:10px">🖼 Сохранить пачку картинкой</button>
 </section>
 
 <!-- ================= ЗВЕРИ ================= -->
@@ -303,6 +354,16 @@
   <h2>Какие чипы на кого</h2>
   <table id="beastChipsWho"></table>
 
+  <h2>⭐ Планировщик звёзд чипов</h2>
+  <div class="calc">
+    <p class="sm mut">Выставьте текущие звёзды по 6 слотам — покажу сумму, сравню с вехами и прикину прирост шанса крита/комбо, если докачать до цели.</p>
+    <div class="grid g2">
+      <div><b class="sm">Сейчас</b><div id="cs_cur"></div></div>
+      <div><b class="sm">Цель</b><div id="cs_tgt"></div></div>
+    </div>
+    <div class="out" id="cs_out"></div>
+  </div>
+
   <h2>Добыча чипов и этапы развития</h2>
   <div class="grid g2">
     <div class="card"><h3>Где брать чипы</h3>
@@ -324,11 +385,87 @@
   </div>
 </section>
 
+<!-- ================= МЕДВЕДЬ (АНТПЕД) ================= -->
+<section class="tab" id="tab-bear">
+  <h2>Ловушка сейсмической волны (Antpede): механика</h2>
+  <div class="tip">📌 Альянсовое PvE-событие: <b>R5/R4 выставляют Ловушку и планируют расписание</b> (Альянс → События). Проходит <b>еженедельно, обычно в понедельник</b> до респета. Все бьют гигантского Антпеда ралли — награда <b>карбон</b> на улучшение вооружений (Арматур). Очки идут в личный и альянсовый зачёт.</div>
+  <div class="grid g2">
+    <div class="card"><h3>Подготовка до события</h3>
+      <ul class="sm">
+        <li><b>Боевой центр ~20 ур.</b> — открывает ограничение ралли одним типом войск. Моно-ралли дают заметно больше очков, чем смешанные.</li>
+        <li>Сохраните <b>шаблоны отрядов</b> заранее — на сборе каждая секунда на счёту.</li>
+        <li>Улучшайте <b>вооружения (Арматуры)</b> — они дают атаку всему маршу, и карбон как раз на них.</li>
+        <li>Зверь-помощник с максимальным наследованием (Носорог) — скилл лидера бьёт чаще.</li>
+        <li>Держите войска в убежище к старту и телепорт наготове.</li>
+      </ul></div>
+    <div class="card"><h3>Приоритет войск и баффы</h3>
+      <p class="sm">Приоритет урона по Антпеду: <b>стрелки &gt; райдеры &gt; пехота</b>. Ралли открывают с ограничением «только стрелки».</p>
+      <p class="sm">Баффы: <b>донат в Ловушку</b> во время события, <b>Battle Fever</b> (+3% ATK на 15 мин после скаута чужого убежища — скаутните перед ударом), атакующие баффы альянса.</p>
+      <p class="sm">Ограничьте ралли одним типом: войска не подходящие под лидера просто съедают слот ралли.</p></div>
+  </div>
+  <h2>Кого ставить в ралли</h2>
+  <div class="warn">⚠️ В лидеры ралли — только урон-герои. Защитники и саппорты (Том, Райгоро, Максин) в ралли на Антпеда бесполезны.</div>
+  <div class="grid g2">
+    <div class="card"><h3>Лучшие ралли</h3>
+      <ul class="sm">
+        <li><b>Стрелки (топ):</b> Джулия + Бард — безмолвие и урон по площади.</li>
+        <li><b>Райдеры:</b> Феликс или Чейзи + Элена — стаки урона и взрыв.</li>
+        <li>Помощником в свою соло-атаку — герой под ветку лидера (см. вкладку «Связки»).</li>
+        <li>Не попали в ралли — бейте соло-маршем: он лучше простоя.</li>
+      </ul></div>
+    <div class="card"><h3>Частые ошибки</h3>
+      <ul class="sm">
+        <li>Опоздать в ралли — марш не влез или очки ушли без вас.</li>
+        <li>Смешанные типы войск в ралли — минус к урону всей пачки.</li>
+        <li>Защитник в лидерах ралли — баффы впустую.</li>
+        <li>Не сохранённые шаблоны отрядов — копошение на старте.</li>
+        <li>Миграция ради Антпеда — лучше договориться с соседним альянсом.</li>
+      </ul></div>
+  </div>
+  <div class="tip sm">📌 Расписание выставляет альянс — «какой день охоты» отличается от альянса к альянсу, следите за объявлениями R4/R5.</div>
+</section>
+
+<!-- ================= ИВЕНТЫ ================= -->
+<section class="tab" id="tab-events">
+  <h2>Календарь ивентов</h2>
+  <div class="tip">📌 Приложение само подхватывает актуальный календарь при запуске с GitHub. Обновление файла — новые даты у всех без переустановки. Даты цикличны и приблизительны (≈): точное время всегда смотрите в анонсах своего сервера.</div>
+  <div class="evupd" id="evSync">Проверяю календарь…</div>
+  <div id="evList"></div>
+</section>
+
+<!-- ================= ЧЕКЛИСТ ================= -->
+<section class="tab" id="tab-checklist">
+  <h2>Ежедневный чеклист</h2>
+  <div class="tip">📌 Галочки сохраняются автоматически и сбрасываются каждый день. Процент считается только от сегодняшних дел.</div>
+  <div class="grid g2">
+    <div class="card"><h3>Дейлики</h3><div id="clDaily"></div></div>
+    <div class="card"><h3>Раз в 2–3 дня</h3><div id="clRare"></div></div>
+  </div>
+  <div class="clbar"><div id="clBarFill"></div></div>
+  <p class="sm mut" id="clStat"></p>
+  <div class="card" style="margin-top:14px"><h3>Мои заметки</h3>
+    <textarea class="notesTa" id="userNotes" placeholder="Планы, пароли от сборов, кому что должен… (сохраняется автоматически)"></textarea>
+    <p class="sm mut" id="notesSaved"></p>
+  </div>
+</section>
+
 <!-- ================= ТАЛАНТЫ ================= -->
 <section class="tab" id="tab-talents">
   <h2>Таланты: билды по ролям</h2>
   <div class="tip">📌 <b>Универсальное правило:</b> сначала узлы ярости в дереве своего типа войск → дерево <b>«Навыки»</b> (почти всем миновать «Обоюдоострый меч») → остальное в дерево типа войск. Очки не размазывать. Все узлы открываются на 6★ (ранг 6); капстоуны доступны с ~31 очка (~31–32 уровень героя). Гарнизонным — ветки «Гарнизон» и «Оборона».</div>
   <div id="talentList" class="grid g2"></div>
+
+  <h2>Билды топ-героев <span class="mut sm">(packsify, gameplay.tips, ldshop — дек. 2026)</span></h2>
+  <div class="grid g2">
+    <div class="card"><h3>Феликс <span class="mut sm">райдеры, поле/сбор</span></h3><p class="sm">Сначала <b>дерево «Навыки»</b>, минуя «Обоюдоострый меч» → затем дерево отряда <b>всадников</b>. Ярость+урон скиллов — ядро, стаки Феликса добивают.</p></div>
+    <div class="card"><h3>Джулия <span class="mut sm">стрелки, ралли</span></h3><p class="sm"><b>«Навыки»</b> первым (без «Обоюдоострого меча») → дерево отряда <b>стрелков</b>. Безмолвие должно выходить часто.</p></div>
+    <div class="card"><h3>Бард <span class="mut sm">стрелки, урон</span></h3><p class="sm">Как Джулия: <b>«Навыки» → стрелки</b>. Пара с Джулией делит те же деревья — экономия талантов на аккаунте.</p></div>
+    <div class="card"><h3>Чейзи <span class="mut sm">райдеры</span></h3><p class="sm"><b>Гарнизонное дерево + дерево всадников</b> — живучесть важнее: Чейзи танкует, пока урон копится.</p></div>
+    <div class="card"><h3>Виктор <span class="mut sm">стрелки, гарнизон</span></h3><p class="sm"><b>Ярость из лидерского дерева</b> → гарнизонное дерево и дерево защиты. Гарнизонный специалист: «Контроль урона» должен стоять всегда.</p></div>
+    <div class="card"><h3>Стелла / Белла <span class="mut sm">≈ оценка сообщества</span></h3><p class="sm"><b>Стелла:</b> «Навыки» → дерево пехоты (баффер, точного гайда нет). <b>Белла:</b> «Навыки» → дерево всадников (бурст-рейдер).</p></div>
+  </div>
+  <div class="warn">⚠️ Не распыляйте очки по трём деревьям и избегайте узла «Обоюдоострый меч» — почти всем героям он вредит.</div>
+
   <div class="card">
     <h3>Порядок вложений на аккаунте</h3>
     <ol class="sm">
@@ -476,6 +613,35 @@
     <div id="tc_rows"></div>
     <div class="out" id="tc_out"></div>
     <div class="tip sm">📌 <b>Советы:</b> ускорения выгоднее тратить в фазе 1 — 250 очков/мин против 200/мин в фазе 6. К фазе 3 (переобучение) оставьте 2–3 дня незавершённых таймеров — переобучение Т4→Т6 даёт самые жирные очки. Копить заранее: стрелы 1000–3000, ускорения ~200 дней, 135+ фрагментов пазла; энергию и жетоны не тратить до ивента.</div>
+  </div>
+
+  <div class="calc">
+    <h3>🐘 Состав марша под цель</h3>
+    <p class="sm mut">Выберите цель и размер марша — покажу рекомендуемый состав по типам войск и кого ставить лидером.</p>
+    <div class="frow"><label>Цель марша</label>
+      <select id="mc_goal">
+        <option value="rally">Сбор (атака) на базу врага</option>
+        <option value="field">Поле: охота на марши врага</option>
+        <option value="bear">Медведь (моно-ралли)</option>
+        <option value="gar">Гарнизон / оборона</option>
+        <option value="gather">Сбор ресурсов</option>
+      </select></div>
+    <div class="frow"><label>Размер марша</label><select id="mc_hq"></select></div>
+    <div class="out" id="mc_out"></div>
+  </div>
+
+  <div class="calc">
+    <h3>💎 Осколки и бейджи героя</h3>
+    <p class="sm mut">Навыки качаются <b>осколками</b> (легендарный: 680 до пробуждения 5-5-5-5, коллаборационный — 1360, элитный — 440 фиолетовых). Звёзды/ранг качаются <b>бейджами</b> (легендарные золотые: 3, 9, 31, 150, 375 — всего 569 до 6★). Данные: dls-tools.com.</p>
+    <div class="frow"><label>Что считаем</label>
+      <select id="aw_mode"><option value="skills">Навыки (осколки)</option><option value="rank">Звёзды/ранг (бейджи)</option></select></div>
+    <div class="frow"><label>Редкость героя</label>
+      <select id="aw_rar"><option value="leg">Легендарный</option><option value="colab">Легендарный (коллаборация)</option><option value="elite">Элитный</option></select></div>
+    <div class="frow" id="aw_progressRow"><label>Шагов навыка уже сделано (0–16)</label><input type="number" id="aw_step" min="0" max="16" value="0"></div>
+    <div class="frow" id="aw_starsRow" style="display:none"><label>Сейчас звёзд (1–5)</label><input type="number" id="aw_cur" min="1" max="5" value="2"></div>
+    <div class="frow" id="aw_tgtRow" style="display:none"><label>Цель звёзд (2–6)</label><input type="number" id="aw_tgt" min="2" max="6" value="4"></div>
+    <div class="frow"><label>Кусков получаю в день</label><input type="number" id="aw_day" min="1" value="10"></div>
+    <div class="out" id="aw_out"></div>
   </div>
 </section>
 
@@ -750,7 +916,14 @@
 </div>
 
 <div class="modal" id="heroModal"><div class="modal-card" id="heroModalCard"></div></div>
+<div class="modal" id="searchModal"><div class="modal-card" id="searchCard">
+  <button class="mclose" id="searchClose">✕</button>
+  <h3 style="margin-top:0">Поиск по справочнику</h3>
+  <input id="searchInp" placeholder="Герой, зверь, термин, код… (Esc — закрыть)">
+  <div id="searchRes" style="margin-top:10px"></div>
+</div></div>
 <button id="toTop" title="Наверх">↑</button>
+<button id="themeBtn" title="Светлая/тёмная тема">☀️</button>
 <script src="heroes-data.js"></script>
 <script src="app.js"></script>
 </body>
