@@ -10,7 +10,7 @@ import urllib.request
 
 import webview
 
-APP_VERSION = '1.5.4'
+APP_VERSION = '1.5.5'
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 
 

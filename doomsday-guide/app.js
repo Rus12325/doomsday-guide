@@ -727,7 +727,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.5.4';
+const APP_VERSION_FALLBACK='1.5.5';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
@@ -1160,3 +1160,99 @@ csRender('cur');csRender('tgt');csCalc();
     btn.textContent=light?'🌙':'☀️';
   };
 })();
+
+/* ================= Обратная связь (бета) ================= */
+const FB_TYPES=[['Контент: не хватает','гайд, герой, зверь, раздел — чего не хватает'],['Ошибка в данных','неверное число, скилл, название, тир'],['Баг приложения','что-то не работает или отображается сломанным'],['Идея / улучшение','новая фича, калькулятор, удобство']];
+const FB_SECTIONS=['Герои','Связки героев','Звери','Рейды','Таланты','Механики','Калькуляторы','Ивенты','Коды','Чеклист','Интерфейс/поиск','Другое'];
+let fbw={step:1,type:'',section:'',rate:0,text:'',nick:''};
+try{const sv=localStorage.getItem('fbDraft');if(sv){const o=JSON.parse(sv)||{};fbw=Object.assign(fbw,o);fbw.step=1;}}catch(e){}
+function fbSave(){try{localStorage.setItem('fbDraft',JSON.stringify(fbw));}catch(e){}}
+function fbEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function fbToast(msg){const t=$('fbToast');if(!t)return;t.textContent=msg;t.classList.add('on');setTimeout(function(){t.classList.remove('on');},1800);}
+function fbCopy(txt){const done=function(){fbToast('Скопировано! Вставьте в issue или отправьте создателю');};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,done);}
+    else{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done();}
+  }catch(e){fbToast('Не удалось скопировать');}}
+function fbText(){
+  const stars=fbw.rate?('\u2605'.repeat(fbw.rate)+'\u2606'.repeat(5-fbw.rate)+' ('+fbw.rate+'/5)'):'не указана';
+  return 'Тип: '+fbw.type+'\nРаздел: '+fbw.section+'\nОценка: '+stars+'\n\n'+fbw.text.trim()+'\n\nНик: '+(fbw.nick.trim()||'анонимно')+'\nВерсия: '+APP_VERSION_FALLBACK+' (авто)';
+}
+function fbTitle(){return '[Бета] '+fbw.type+' — '+fbw.section;}
+function fbValid(n){return n===1?!!fbw.type:n===2?!!fbw.section:n===3?true:fbw.text.trim().length>=3;}
+function fbOptRow(body,items,key){
+  items.forEach(function(it){
+    const val=it[0],sub=it[1]||'';
+    const b=fbEl('button','fbopt'+(fbw[key]===val?' sel':''));
+    b.appendChild(fbEl('b',null,val));
+    if(sub)b.appendChild(fbEl('span',null,sub));
+    b.addEventListener('click',function(){fbw[key]=val;fbSave();fbRender();});
+    body.appendChild(b);
+  });
+}
+function fbRender(){
+  const chips=$('fbChips'),body=$('fbBody'),nav=$('fbNav');
+  if(!chips)return;
+  chips.innerHTML='';body.innerHTML='';nav.innerHTML='';
+  [['1','Тип'],['2','Раздел'],['3','Оценка'],['4','Описание']].forEach(function(s,i){
+    const n=i+1;
+    const c=fbEl('button','fbchip'+(fbw.step===n?' cur':(n<fbw.step?' done':'')),((n<fbw.step)?'\u2713 ':'')+s[0]+'. '+s[1]);
+    if(n<=fbw.step)c.addEventListener('click',function(){fbw.step=n;fbSave();fbRender();});
+    chips.appendChild(c);
+  });
+  if(fbw.step===1){
+    body.appendChild(fbEl('h3',null,'Шаг 1. Что вы хотите сообщить?'));
+    fbOptRow(body,FB_TYPES,'type');
+  }else if(fbw.step===2){
+    body.appendChild(fbEl('h3',null,'Шаг 2. К какому разделу относится?'));
+    fbOptRow(body,FB_SECTIONS.map(function(x){return [x];}),'section');
+  }else if(fbw.step===3){
+    body.appendChild(fbEl('h3',null,'Шаг 3. Как оцениваете приложение в целом?'));
+    const row=fbEl('div','fbchips');
+    for(let i=1;i<=5;i++){
+      const b=fbEl('button','fbchip'+(fbw.rate>=i?' cur':''),'\u2605'.repeat(i)+'\u2606'.repeat(5-i));
+      b.addEventListener('click',function(){fbw.rate=i;fbSave();fbRender();});
+      row.appendChild(b);
+    }
+    body.appendChild(row);
+    body.appendChild(fbEl('p','sm mut','Оценка необязательна — можно просто нажать «Далее».'));
+  }else{
+    body.appendChild(fbEl('h3',null,'Шаг 4. Опишите подробнее'));
+    const ta=document.createElement('textarea');ta.className='fbInp';ta.placeholder='Что добавить или изменить? Что именно не работает? (минимум 3 символа)';
+    ta.value=fbw.text;ta.addEventListener('input',function(){fbw.text=ta.value;fbSave();});
+    body.appendChild(ta);
+    body.appendChild(fbEl('div','sm','Ваш ник и регион (необязательно):'));
+    const inp=document.createElement('input');inp.className='fbInp';inp.placeholder='Например: RusOBR, 476 регион';
+    inp.value=fbw.nick;inp.addEventListener('input',function(){fbw.nick=inp.value;fbSave();});
+    body.appendChild(inp);
+    if(fbw.text.trim().length>=3){
+      body.appendChild(fbEl('div','sm',fbw.type+' → '+fbw.section+'. Предпросмотр отзыва:'));
+      const pv=fbEl('div','fbprev',fbText());
+      body.appendChild(pv);
+      const act=fbEl('div','fbchips');
+      const a=document.createElement('a');a.className='fbchip cur';a.textContent='\uD83D\uDCE8 Открыть GitHub и отправить';
+      a.href='https://github.com/Rus12325/doomsday-guide/issues/new?title='+encodeURIComponent(fbTitle())+'&body='+encodeURIComponent(fbText());
+      a.target='_blank';a.rel='noopener';a.style.textDecoration='none';
+      act.appendChild(a);
+      const cb=fbEl('button','fbchip','\uD83D\uDCCB Скопировать отзыв');
+      cb.addEventListener('click',function(){fbCopy(fbText()+'\n\nGitHub issue: https://github.com/Rus12325/doomsday-guide/issues/new');});
+      act.appendChild(cb);
+      const rs=fbEl('button','fbchip','\u2705 Отправил — начать заново');
+      rs.addEventListener('click',function(){fbw={step:1,type:'',section:'',rate:0,text:'',nick:''};fbSave();fbRender();});
+      act.appendChild(rs);
+      body.appendChild(act);
+    }
+  }
+  if(fbw.step>1){
+    const back=fbEl('button','fbchip','\u2190 Назад');
+    back.addEventListener('click',function(){fbw.step--;fbSave();fbRender();});
+    nav.appendChild(back);
+  }
+  if(fbw.step<4){
+    const next=fbEl('button','fbchip cur','Далее \u2192');
+    if(!fbValid(fbw.step)){next.style.opacity='.4';next.style.pointerEvents='none';}
+    next.addEventListener('click',function(){fbw.step++;fbSave();fbRender();});
+    nav.appendChild(next);
+  }
+}
+if($('fbChips')&&$('fbChips').appendChild)fbRender();
