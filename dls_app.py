@@ -10,7 +10,7 @@ import urllib.request
 
 import webview
 
-APP_VERSION = '1.5.0'
+APP_VERSION = '1.5.1'
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 
 
@@ -48,8 +48,13 @@ class UpdaterApi:
 
     def install_update(self, download_url):
         """Скачивает exe релиза и заменяет им текущее приложение, затем перезапускает."""
-        if not download_url or not download_url.lower().endswith('.exe'):
+        allowed = 'https://github.com/Rus12325/doomsday-guide/releases/download/'
+        if not download_url or not download_url.startswith(allowed):
+            return {'ok': False, 'error': 'недопустимый источник обновления'}
+        if not download_url.lower().endswith('.exe'):
             return {'ok': False, 'error': 'в релизе нет файла .exe'}
+        if not getattr(sys, 'frozen', False):
+            return {'ok': False, 'error': 'обновление доступно только в exe-сборке'}
         try:
             target = sys.executable  # текущий exe (даже если пользователь его переименовал)
             tmp = os.path.join(tempfile.gettempdir(), 'DoomsdayGuide-update.exe')
