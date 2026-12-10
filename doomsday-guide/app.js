@@ -727,7 +727,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.5.8';
+const APP_VERSION_FALLBACK='1.5.9';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
@@ -1195,8 +1195,8 @@ function fbwGetToken(){
     let n=0;
     (function poll(){
       try{
-        if(window.pywebview&&window.pywebview.api&&window.pywebview.api.fb_token){
-          Promise.resolve(window.pywebview.api.fb_token()).then(function(t){res(t||'');},function(){res('');});
+        if(window.pywebview&&window.pywebview.api&&window.pywebview.api.tg_config){
+          Promise.resolve(window.pywebview.api.tg_config()).then(function(t){res(t||'');},function(){res('');});
           return;
         }
       }catch(e){}
@@ -1204,7 +1204,6 @@ function fbwGetToken(){
     })();
   });
 }
-function fbwInitDirect(){}
 function fbwNoToken(direct){
   direct.disabled=false;
   direct.textContent='\u26A0\uFE0F Прямая отправка — только в приложении (exe). Обновите его или используйте кнопки ниже';
@@ -1213,24 +1212,26 @@ function fbwSend(direct){
   direct.disabled=true;direct.textContent='\u23F3 Отправляю…';
   fbwGetToken().then(function(t){
     if(!t){fbwNoToken(direct);return;}
-    return fetch('https://api.github.com/repos/Rus12325/doomsday-guide/issues',{
+    const sep=t.lastIndexOf(':');
+    const token=t.slice(0,sep),chat=t.slice(sep+1);
+    return fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
       method:'POST',
-      headers:{'Authorization':'token '+t,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
-      body:JSON.stringify({title:fbTitle(),body:fbText()})
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({chat_id:chat,text:fbText()})
     }).then(function(r){
-      if(r.ok){
-        fbw={step:1,type:'',section:'',rate:0,text:'',nick:''};fbSave();fbRender();
-        const ok=fbEl('div','', '\u2705 Отзыв отправлен создателю! Спасибо! \uD83D\uDC9B');
-        ok.style.color='var(--acc)';ok.style.fontWeight='bold';ok.style.margin='8px 0';
-        const body=$('fbBody');body.insertBefore(ok,body.firstChild);
-      }else{
-        return r.text().then(function(){
-          direct.disabled=false;direct.textContent='\u26A0\uFE0F Не отправилось (HTTP '+r.status+') — используйте GitHub ниже';
-        });
-      }
+      return r.json().then(function(j){
+        if(r.ok&&j.ok){
+          fbw={step:1,type:'',section:'',rate:0,text:'',nick:''};fbSave();fbRender();
+          const ok=fbEl('div','', '\u2705 Отзыв отправлен создателю! Спасибо! \uD83D\uDC9B');
+          ok.style.color='var(--acc)';ok.style.fontWeight='bold';ok.style.margin='8px 0';
+          const body=$('fbBody');body.insertBefore(ok,body.firstChild);
+        }else{
+          direct.disabled=false;direct.textContent='\u26A0\uFE0F Не отправилось (HTTP '+r.status+')';
+        }
+      });
     });
   }).catch(function(){
-    direct.disabled=false;direct.textContent='\u26A0\uFE0F Нет сети — используйте GitHub ниже';
+    direct.disabled=false;direct.textContent='\u26A0\uFE0F Нет сети — попробуйте ещё раз';
   });
 }
 function fbRender(){
@@ -1277,18 +1278,6 @@ function fbRender(){
       const pv=fbEl('div','fbprev',fbText());
       body.appendChild(pv);
       body.appendChild(act0);
-      const act=fbEl('div','fbchips');
-      const a=document.createElement('a');a.className='fbchip';a.textContent='\uD83D\uDCE8 Открыть GitHub и отправить';
-      a.href='https://github.com/Rus12325/doomsday-guide/issues/new?title='+encodeURIComponent(fbTitle())+'&body='+encodeURIComponent(fbText());
-      a.target='_blank';a.rel='noopener';a.style.textDecoration='none';
-      act.appendChild(a);
-      const cb=fbEl('button','fbchip','\uD83D\uDCCB Скопировать отзыв');
-      cb.addEventListener('click',function(){fbCopy(fbText()+'\n\nGitHub issue: https://github.com/Rus12325/doomsday-guide/issues/new');});
-      act.appendChild(cb);
-      const rs=fbEl('button','fbchip','\u2705 Отправил — начать заново');
-      rs.addEventListener('click',function(){fbw={step:1,type:'',section:'',rate:0,text:'',nick:''};fbSave();fbRender();});
-      act.appendChild(rs);
-      body.appendChild(act);
     }
   }
   if(fbw.step>1){
