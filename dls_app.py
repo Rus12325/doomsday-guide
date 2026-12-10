@@ -10,7 +10,23 @@ import urllib.request
 
 import webview
 
-APP_VERSION = '1.5.5'
+def _load_fb_token():
+    """Токен для прямой отправки отзывов (fine-grained PAT: только Issues:Write на doomsday-guide).
+    Ищется рядом с exe / рядом с исходником; в публичный репозиторий не попадает."""
+    for d in ([getattr(sys, '_MEIPASS', '')] if hasattr(sys, '_MEIPASS') else []) + [os.path.dirname(os.path.abspath(__file__))]:
+        fp = os.path.join(d, 'fb_token.txt')
+        try:
+            with open(fp, 'r', encoding='utf-8') as f:
+                t = f.read().strip()
+            if t:
+                return t
+        except OSError:
+            pass
+    return ''
+
+FB_TOKEN = _load_fb_token()
+
+APP_VERSION = '1.5.6'
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 
 
@@ -45,6 +61,10 @@ class UpdaterApi:
             'download_url': assets[0]['browser_download_url'] if assets else '',
             'html_url': data.get('html_url') or '',
         }
+
+    def fb_token(self):
+        """Токен прямой отправки отзывов (пустая строка — отправка через GitHub-ссылку)."""
+        return FB_TOKEN
 
     def install_update(self, download_url):
         """Скачивает exe релиза и заменяет им текущее приложение, затем перезапускает."""
