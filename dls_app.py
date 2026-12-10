@@ -2,6 +2,7 @@
 """Doomsday: Last Survivors — фан-справочник. Десктоп-обёртка (pywebview + WebView2)."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,7 +27,7 @@ def _load_tg_config():
 
 TG_CONFIG = _load_tg_config()
 
-APP_VERSION = '1.5.10'
+APP_VERSION = '1.6.0'
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 EOL = chr(13) + chr(10)  # CRLF для bat-файла
 
@@ -97,7 +98,19 @@ class UpdaterApi:
         return TG_CONFIG
 
     def install_update(self, download_url):
-        """Скачивает exe релиза и заменяет им текущее приложение, затем перезапускает."""
+        """Скачивает exe релиза, подменяет текущее приложение и запускает новое.
+
+        Стратегия: переименовать работающий exe (Windows разрешает rename работающего
+        файла), скопировать новый на его место и запустить. Bat-скрипт — только запасной путь."""
+        log_path = os.path.join(tempfile.gettempdir(), 'doomsday_update.log')
+
+        def log(msg):
+            try:
+                with open(log_path, 'a', encoding='utf-8') as f:
+                    f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + str(msg) + '\n')
+            except OSError:
+                pass
+
         allowed = 'https://github.com/Rus12325/doomsday-guide/releases/download/'
         if not download_url or not download_url.startswith(allowed):
             return {'ok': False, 'error': 'недопустимый источник обновления'}
@@ -105,12 +118,13 @@ class UpdaterApi:
             return {'ok': False, 'error': 'в релизе нет файла .exe'}
         if not getattr(sys, 'frozen', False):
             return {'ok': False, 'error': 'обновление доступно только в exe-сборке'}
+        target = sys.executable
+        tmp = os.path.join(tempfile.gettempdir(), 'DoomsdayGuide-update.exe')
+        log('=== install: %s -> %s' % (download_url, target))
         try:
-            target = sys.executable  # текущий exe (даже если пользователь его переименовал)
-            tmp = os.path.join(tempfile.gettempdir(), 'DoomsdayGuide-update.exe')
             req = urllib.request.Request(download_url, headers={'User-Agent': 'DoomsdayGuide-Updater'})
             window = webview.windows[0] if webview.windows else None
-            with urllib.request.urlopen(req, timeout=120) as resp, open(tmp, 'wb') as f:
+            with urllib.request.urlopen(req, timeout=300) as resp, open(tmp, 'wb') as f:
                 total = int(resp.headers.get('Content-Length') or 0)
                 done = 0
                 last_pct = -1
@@ -129,10 +143,30 @@ class UpdaterApi:
                         last_pct = pct
             if os.path.getsize(tmp) < 1024 * 1024:
                 os.remove(tmp)
+                log('fail: downloaded too small')
                 return {'ok': False, 'error': 'скачанный файл слишком мал — ошибка загрузки'}
-            bat = os.path.join(tempfile.gettempdir(), 'doomsday_update.bat')
-            _write_update_bat(bat, tmp, target, os.getpid())
-            subprocess.Popen(['cmd', '/c', bat], creationflags=DETACHED, close_fds=True)
+            log('downloaded %d bytes' % os.path.getsize(tmp))
+            try:
+                # Стратегия 1: rename работающего exe + подложить новый
+                bak = target + '.old'
+                if os.path.exists(bak):
+                    os.remove(bak)
+                os.rename(target, bak)
+                try:
+                    shutil.copyfile(tmp, target)
+                except Exception:
+                    os.rename(bak, target)
+                    raise
+                os.remove(tmp)
+                log('replaced via rename; launching new exe')
+                subprocess.Popen([target], cwd=os.path.dirname(target) or None,
+                                 creationflags=DETACHED, close_fds=True)
+            except Exception as e:
+                # Стратегия 2 (запасная): bat с ожиданием закрытия
+                log('rename strategy failed: %r — fallback to bat' % e)
+                bat = os.path.join(tempfile.gettempdir(), 'doomsday_update.bat')
+                _write_update_bat(bat, tmp, target, os.getpid())
+                subprocess.Popen(['cmd', '/c', bat], creationflags=DETACHED, close_fds=True)
             time.sleep(0.5)
             try:
                 webview.windows[0].destroy()
@@ -140,10 +174,24 @@ class UpdaterApi:
                 pass
             return {'ok': True}
         except Exception as e:
+            log('fail: %r' % e)
             return {'ok': False, 'error': str(e)}
 
 
+
+def _cleanup_old_exe():
+    """Удаляет бэкап .old от прошлого обновления (работающий экземпляр мог держать файл)."""
+    if getattr(sys, 'frozen', False):
+        old = sys.executable + '.old'
+        try:
+            if os.path.exists(old):
+                os.remove(old)
+        except OSError:
+            pass
+
+
 def main():
+    _cleanup_old_exe()
     index = os.path.join(resource_dir(), 'index.html')
     url = 'file:///' + index.replace('\\', '/')
     webview.create_window(
