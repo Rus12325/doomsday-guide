@@ -727,7 +727,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.5.7';
+const APP_VERSION_FALLBACK='1.5.8';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
@@ -1191,20 +1191,28 @@ function fbOptRow(body,items,key){
   });
 }
 function fbwGetToken(){
-  try{
-    if(window.pywebview&&window.pywebview.api&&window.pywebview.api.fb_token){
-      return window.pywebview.api.fb_token();
-    }
-  }catch(e){}
-  return Promise.resolve('');
+  return new Promise(function(res){
+    let n=0;
+    (function poll(){
+      try{
+        if(window.pywebview&&window.pywebview.api&&window.pywebview.api.fb_token){
+          Promise.resolve(window.pywebview.api.fb_token()).then(function(t){res(t||'');},function(){res('');});
+          return;
+        }
+      }catch(e){}
+      if(n++<20){setTimeout(poll,150);}else{res('');}
+    })();
+  });
 }
-function fbwInitDirect(direct){
-  fbwGetToken().then(function(t){ if(!t){direct.style.display='none';} });
+function fbwInitDirect(){}
+function fbwNoToken(direct){
+  direct.disabled=false;
+  direct.textContent='\u26A0\uFE0F Прямая отправка — только в приложении (exe). Обновите его или используйте кнопки ниже';
 }
 function fbwSend(direct){
   direct.disabled=true;direct.textContent='\u23F3 Отправляю…';
   fbwGetToken().then(function(t){
-    if(!t){direct.disabled=false;direct.textContent='\uD83D\uDCE8 Отправить прямо из приложения';return;}
+    if(!t){fbwNoToken(direct);return;}
     return fetch('https://api.github.com/repos/Rus12325/doomsday-guide/issues',{
       method:'POST',
       headers:{'Authorization':'token '+t,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
@@ -1265,7 +1273,6 @@ function fbRender(){
       var direct=fbEl('button','fbchip cur','\uD83D\uDCE8 Отправить прямо из приложения');
       direct.addEventListener('click',function(){fbwSend(direct);});
       act0.appendChild(direct);
-      fbwInitDirect(direct);
       body.appendChild(fbEl('div','sm',fbw.type+' → '+fbw.section+'. Предпросмотр отзыва:'));
       const pv=fbEl('div','fbprev',fbText());
       body.appendChild(pv);
