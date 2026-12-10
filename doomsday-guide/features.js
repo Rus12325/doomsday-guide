@@ -540,7 +540,7 @@ function fontInit(){
 }
 
 /* ================= ПОИСК ИНДЕКС + ИНИЦИАЛИЗАЦИЯ ================= */
-Object.assign(TABS_TITLES,{myheroes:'Мои герои',squad:'Моя пачка',compare:'Сравнение героев',diary:'Дневник рейдов',quiz:'Викторина',planner:'Напоминания',alliance:'Альянс',faq:'FAQ'});
+Object.assign(TABS_TITLES,{myheroes:'Мои герои',squad:'Моя пачка',compare:'Сравнение героев',diary:'Дневник рейдов',quiz:'Викторина',planner:'Напоминания',alliance:'Альянс',faq:'FAQ',files:'Файлообменник'});
 ['Трекер героев','прокачка','мои герои','осколки до пробуждения'].forEach(function(k){SEARCH_INDEX.push({t:'Трекер героев',tab:'myheroes',key:k});});
 ['моя пачка','состав отряда','анализ пачки','собрать пачку'].forEach(function(k){SEARCH_INDEX.push({t:'Моя пачка',tab:'squad',key:k});});
 ['сравнение героев','сравнить','кто сильнее'].forEach(function(k){SEARCH_INDEX.push({t:'Сравнение героев',tab:'compare',key:k});});
@@ -549,6 +549,7 @@ Object.assign(TABS_TITLES,{myheroes:'Мои герои',squad:'Моя пачка
 ['напоминания','будильник','планировщик ивентов','напомнить'].forEach(function(k){SEARCH_INDEX.push({t:'Напоминания',tab:'planner',key:k});});
 ['альянс','участники альянса','состав альянса','дни рождения','гарнизон','осадник'].forEach(function(k){SEARCH_INDEX.push({t:'Альянс',tab:'alliance',key:k});});
 ['faq','частые вопросы','помощь','проблемы'].forEach(function(k){SEARCH_INDEX.push({t:'FAQ',tab:'faq',key:k});});
+['файлообменник','файлы','скачать','загрузки'].forEach(function(k){SEARCH_INDEX.push({t:'Файлообменник',tab:'files',key:k});});
 
 (function(){
   try{if(F$('alList'))alInit();}catch(e){}
@@ -560,7 +561,96 @@ Object.assign(TABS_TITLES,{myheroes:'Мои герои',squad:'Моя пачка
   try{if(F$('plList'))plInit();}catch(e){}
   try{if(F$('findInp'))findInit();}catch(e){}
   try{if(F$('fontMinus'))fontInit();}catch(e){}
+  try{if(F$('filesList'))filesInit();}catch(e){}
   try{
     if(F$('alList')){const b=alBdTick(new Date());}
   }catch(e){}
 })();
+
+/* ================= ФАЙЛООБМЕННИК (GitHub files/) ================= */
+const FILES_REPO='Rus12325/doomsday-guide';
+const DEFAULT_CLOUD_URL='';
+let filesPath='files';
+let filesItems=[];
+let filesCloud='';
+function filesFetchCloud(){
+  return new Promise(function(res){
+    try{
+      fetch('https://raw.githubusercontent.com/Rus12325/doomsday-guide/main/cloud_url.txt?ts='+Date.now())
+        .then(function(r){return r.ok?r.text():'';})
+        .then(function(t){res(String(t||'').trim()||DEFAULT_CLOUD_URL);})
+        .catch(function(){res(DEFAULT_CLOUD_URL);});
+    }catch(e){res(DEFAULT_CLOUD_URL);}
+  });
+}
+function filesRenderCloud(){
+  const el=F$('filesCloud');if(!el)return;
+  if(filesCloud){
+    el.innerHTML='<div class="itemrow fcloud" style="cursor:pointer;border-color:var(--acc)"><b>☁️ Папка с файлами — Облако Mail.ru</b><span class="mut sm">откроется в браузере</span><button class="fbchip cur">Открыть</button></div>';
+    const b=el.querySelector('.fcloud');
+    if(b)b.addEventListener('click',function(){ddOpenExt(filesCloud);});
+  }else{
+    el.innerHTML='';
+  }
+}
+function ddOpenExt(url){
+  try{ if(window.pywebview&&window.pywebview.api&&window.pywebview.api.open_external){window.pywebview.api.open_external(url);return;} }catch(e){}
+  try{ if(typeof AndroidBridge!=='undefined'&&AndroidBridge.openUrl){AndroidBridge.openUrl(url);return;} }catch(e){}
+  window.open(url,'_blank');
+}
+function humanSize(n){n=+n||0;if(n>=1048576)return (n/1048576).toFixed(1)+' МБ';if(n>=1024)return Math.round(n/1024)+' КБ';return n+' Б';}
+function filesRenderList(items){
+  filesItems=items||[];
+  const el=F$('filesList');if(!el)return;
+  const q=aiNorm(F$('filesQ')?F$('filesQ').value:'');
+  const crumbs=filesPath.split('/').filter(Boolean);
+  let html='';
+  if(crumbs.length>1)html+='<div class="itemrow fnav" data-path="'+fEsc(crumbs.slice(0,-1).join('/'))+'" style="cursor:pointer"><b>📁 ..</b><span class="mut sm">наверх</span></div>';
+  const vis=filesItems.filter(function(x){return x.name&&x.name[0]!=='.';})
+                      .filter(function(x){return !q||aiNorm(x.name).indexOf(q)>=0;});
+  if(!vis.length){el.innerHTML=html+'<p class="sm mut">Прямых загрузок пока нет'+(filesCloud?' — все файлы в облачной папке выше.':'')+'</p>';return;}
+  vis.forEach(function(x){
+    if(x.type==='dir'){
+      html+='<div class="itemrow fnav" data-path="'+fEsc(x.path)+'" style="cursor:pointer"><b>📁 '+fEsc(x.name)+'</b><span class="mut sm">папка</span></div>';
+    }else{
+      html+='<div class="itemrow"><b>📄 '+fEsc(x.name)+'</b><span class="mut sm">'+humanSize(x.size)+'</span><button class="fbchip cur fdl" data-url="'+fEsc(x.download_url||'')+'">⬇️ Скачать</button></div>';
+    }
+  });
+  el.innerHTML=html;
+  [].slice.call(el.querySelectorAll('.fdl')).forEach(function(b){
+    b.addEventListener('click',function(){ddOpenExt(b.getAttribute('data-url'));showToast('Файлообменник','Файл откроется в браузере для скачивания.');});
+  });
+  [].slice.call(el.querySelectorAll('.fnav')).forEach(function(r){
+    r.addEventListener('click',function(){filesLoad(r.getAttribute('data-path'),false);});
+  });
+}
+function filesLoad(path,force){
+  filesPath=path||'files';
+  const el=F$('filesList');if(!el)return;
+  filesFetchCloud().then(function(u){filesCloud=u;filesRenderCloud();});
+  let cache=null;
+  try{cache=JSON.parse(localStorage.getItem('ddFilesCache')||'null');}catch(e){}
+  const fresh=cache&&cache.path===filesPath&&(Date.now()-(cache.ts||0)<300000);
+  if(fresh&&!force){filesRenderList(cache.data);return;}
+  el.innerHTML='<p class="sm mut">Загрузка…</p>';
+  fetch('https://api.github.com/repos/'+FILES_REPO+'/contents/'+encodeURI(filesPath)+'?ref=main')
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(d){
+      if(!Array.isArray(d))throw new Error('не список');
+      try{localStorage.setItem('ddFilesCache',JSON.stringify({path:filesPath,ts:Date.now(),data:d}));}catch(e){}
+      filesRenderList(d);
+    })
+    .catch(function(e){
+      if(String(e.message).indexOf('404')>=0){filesRenderList([]);}
+      else el.innerHTML='<p class="sm mut">Не получилось загрузить список (нет связи или лимит GitHub). Попробуйте позже через 🔄.</p>';
+    });
+}
+function filesInit(){
+  F$('filesRefresh').addEventListener('click',function(){
+    try{localStorage.removeItem('ddFilesCache');}catch(e){}
+    filesCloud='';filesRenderCloud();
+    filesLoad(filesPath,true);
+  });
+  F$('filesQ').addEventListener('input',function(){filesRenderList(filesItems);});
+  filesLoad('files',false);
+}

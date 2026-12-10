@@ -290,6 +290,7 @@ textarea.fbInp{min-height:110px;resize:vertical}
       <button data-t="calc">Калькуляторы</button>
       <button data-t="checklist">Чеклист дня</button>
       <button data-t="codes">Коды</button>
+      <button data-t="files">Файлообменник</button>
     </div>
   </div>
   <div class="tg">
@@ -1099,6 +1100,20 @@ textarea.fbInp{min-height:110px;resize:vertical}
   <div class="tip">📌 <b>Как ввести:</b> портрет (левый верхний угол) → <b>Настройки</b> → иконка подарка / «Gift Code» → ввести код латиницей → «Обмен». Награды приходят в игровую почту.</div>
   <div class="warn">⚠️ Код не работает? Причины: <b>истёк</b> (живут 1–3 недели), <b>регистр</b> (вводите точно как написано, лучше копировать), <b>1 раз на аккаунт</b>, <b>регион/сервер</b>, у DLS001 и DLSZOMBIE — <b>только новые аккаунты</b>. Новые коды выходят в среднем раз в 6 дней — следите в Discord и Telegram ниже.</div>
   <div id="codeList"></div>
+</section>
+
+<section class="tab" id="tab-files">
+  <h2>📁 Файлообменник</h2>
+  <p class="sm mut">Полезные файлы от <b>RusOBR</b>: таблицы, гайды, скриншоты и всё, что пригодится альянсу. Скачивание в один клик — файл откроется в браузере.</p>
+  <div class="card">
+    <div class="frow">
+      <input id="filesQ" class="fbInp" style="width:260px;margin:0" placeholder="Поиск по названию…">
+      <button id="filesRefresh" class="fbchip">🔄 Обновить</button>
+    </div>
+    <div id="filesCloud"></div>
+    <div id="filesList"><p class="sm mut">Загрузка…</p></div>
+    <p class="sm mut" style="margin-top:10px">Файлы лежат в папке <b>files</b> репозитория doomsday-guide на GitHub. Кладёт их RusOBR.</p>
+  </div>
 </section>
 
 <section class="tab" id="tab-alliance">

@@ -20,7 +20,8 @@
       tg_config: function () { return call('tgConfig'); },
       ai_key: function () { return call('aiKey'); },
       check_release: function (repo) { return call('checkRelease', String(repo || 'Rus12325/doomsday-guide')); },
-      install_update: function () { return call('installUpdate'); }
+      install_update: function () { return call('installUpdate'); },
+      open_external: function (url) { return call('openUrl', String(url || '')); }
     }
   };
 

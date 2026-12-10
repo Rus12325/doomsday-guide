@@ -117,6 +117,15 @@ class UpdaterApi:
         """Ключ Groq для AI-помощника (пусто — чат недоступен)."""
         return AI_KEY
 
+    def open_external(self, url):
+        """Открыть ссылку в системном браузере (файлообменник, релизы)."""
+        import webbrowser
+        try:
+            webbrowser.open(str(url or ''))
+            return {'ok': True}
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
+
     def install_update(self, download_url):
         """Скачивает exe релиза, подменяет текущее приложение и запускает новое.
 
