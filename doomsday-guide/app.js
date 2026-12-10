@@ -744,7 +744,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.7.0';
+const APP_VERSION_FALLBACK='1.7.1';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
@@ -1325,7 +1325,88 @@ const AI_SYSTEM='Ты — дружелюбный эксперт-помощник
  'Отвечай ТОЛЬКО на русском языке, кратко и по делу (до 150 слов, списками где уместно). '+
  'Помогай по игре: герои и связки, ветки войск (пехота/райдеры/стрелки), звери и чипы, рейды (Антпед, Помпеи, Запретная зона, Био-безумие), ивенты, экономика, building. '+
  'Помогай по справочнику: вкладки (Главная, Герои, Связки героев, Звери, Рейды, Таланты, Механики, Калькуляторы, Ивенты, Чеклист, Гайды, Сообщества, Коды, Обратная связь), Ctrl+K — поиск, калькуляторы, отправка отзывов. '+
- 'Если не уверен в точных числах — честно скажи и посоветуй вкладку справочника. Ты не поддержка IGG.';
+ 'Если не уверен в точных числах — честно скажи и посоветуй вкладку справочника. Ты не поддержка IGG. '+
+ 'ОБЯЗАТЕЛЬНО опирайся на БАЗУ ЗНАНИЙ из второго system-сообщения: точные проценты, коэффициенты, тиры и названия скилов бери ТОЛЬКО из неё. '+
+ 'Связки и партнёров перечисляй только те, что есть в базе; если нужных данных в базе нет — так и скажи и посоветуй вкладку справочника, не выдумывай числа и не добавляй героев из своей памяти.';
+function aiNorm(s){return String(s||'').toLowerCase().replace(/\u0451/g,'\u0435');}
+function aiHeroCard(h){
+  let t='ГЕРОЙ '+h.n+' ('+(h.en||'')+') — '+h.b+', тир '+h.tier+', '+(h.rar||'')+', роль: '+(h.role||'—')+'.';
+  if(h.note)t+=' '+h.note;
+  if(h.f)t+=' Фракция: '+h.f+'.';
+  if(h.pr)t+=' Порядок прокачки скилов: '+h.pr+'.';
+  if(h.ep)t+=' Пробуждение (эпик-скил): '+h.ep+'.';
+  if(h.sk&&h.sk.length)t+='\nСкилы:\n'+h.sk.map(function(x,i){return (i+1)+'. '+x[0]+' — '+x[1];}).join('\n');
+  return t;
+}
+function aiPairText(p){
+  let t='● '+p.l+' + '+p.a+' ('+p.b+', тир '+p.t+') — '+p.w;
+  if(p.why)t+='\nПочему вместе: '+p.why;
+  if(p.pl&&p.pl.length)t+='\nПлюсы:\n- '+p.pl.join('\n- ');
+  if(p.mi&&p.mi.length)t+='\nМинусы:\n- '+p.mi.join('\n- ');
+  return t;
+}
+function aiBeastText(p){
+  let t='● ЗВЕРИ: '+p.l+' + '+p.s+' ('+(p.e||'')+') — '+p.r;
+  if(p.why)t+='\nПочему: '+p.why;
+  if(p.pl&&p.pl.length)t+='\nПлюсы:\n- '+p.pl.join('\n- ');
+  if(p.mi&&p.mi.length)t+='\nМинусы:\n- '+p.mi.join('\n- ');
+  return t;
+}
+function aiCards(){
+  const out=[];let nodes=[];
+  try{nodes=[].slice.call(document.querySelectorAll('.card'));}catch(e){return out;}
+  nodes.forEach(function(c){
+    if(!c||!c.textContent)return;
+    const t=String(c.textContent).replace(/\s+/g,' ').trim();
+    if(t.length>80)out.push(t);
+  });
+  return out;
+}
+function aiKB(q){
+  q=aiNorm(q);
+  const parts=[];
+  try{
+    // список героев — всегда
+    parts.push('СПИСОК ГЕРОЕВ (имя (англ) — ветка, тир, редкость, роль):\n'+HERO_DATA.map(function(h){return h.n+' ('+(h.en||'')+') — '+h.b+', тир '+h.tier+', '+(h.rar||'')+', '+(h.role||'');}).join('\n'));
+    // упомянутые герои — полные карточки
+    const hs=HERO_DATA.filter(function(h){
+      if(q.indexOf(aiNorm(h.n))>=0)return true;
+      const en=aiNorm(h.en);
+      return en&&en.length>2&&q.indexOf(en)>=0;
+    });
+    hs.slice(0,4).forEach(function(h){parts.push(aiHeroCard(h));});
+    // связки героев
+    if(typeof PAIRS!=='undefined'&&PAIRS.length){
+      const pm=PAIRS.filter(function(p){return q.indexOf(aiNorm(p.l))>=0||q.indexOf(aiNorm(p.a))>=0;});
+      const pairTopic=/связк|пар[аеуы]|дуэт|пачк|состав|синерг|команд|с кем/.test(q);
+      const showP=pm.length?pm:(pairTopic?PAIRS:[]);
+      if(showP.length)parts.push('СВЯЗКИ ГЕРОЕВ:\n'+showP.slice(0,8).map(aiPairText).join('\n\n'));
+    }
+    // звери
+    if(typeof BEAST_PAIRS!=='undefined'&&BEAST_PAIRS.length){
+      const bm=BEAST_PAIRS.filter(function(p){return q.indexOf(aiNorm(p.l))>=0||q.indexOf(aiNorm(p.s))>=0;});
+      const beastTopic=/звер|чип|помощник|гарнизон|поле.*звер|звер.*поле|антипед|антпед/.test(q);
+      const showB=bm.length?bm:(beastTopic?BEAST_PAIRS:[]);
+      if(showB.length)parts.push('ПАРЫ ЗВЕРЕЙ:\n'+showB.slice(0,6).map(aiBeastText).join('\n\n'));
+    }
+    if(typeof BEAST_CHIPS_WHO!=='undefined'&&BEAST_CHIPS_WHO.length&&/чип/.test(q)){
+      parts.push('КАКИЕ ЧИПЫ КОМУ:\n'+BEAST_CHIPS_WHO.map(function(r){return '- '+r.join(' | ');}).join('\n'));
+    }
+    // поиск по карточкам гайдов (механики, рейды, гайды, калькуляторы)
+    const words=q.split(/[^a-z0-9\u0430-\u044F]+/).filter(function(w){return w.length>=4;});
+    if(words.length){
+      aiCards().map(function(t){
+        let sc=0;
+        words.forEach(function(w){if(t.indexOf(w)>=0)sc++;});
+        return {t:t,sc:sc};
+      }).filter(function(x){return x.sc>0;})
+        .sort(function(a,b){return b.sc-a.sc;})
+        .slice(0,3)
+        .forEach(function(x){parts.push('ИЗ СПРАВОЧНИКА ('+x.sc+' совпад.): '+x.t.slice(0,1200));});
+    }
+  }catch(e){}
+  return parts.join('\n\n').slice(0,20000);
+}
 let aiHist=[];let aiBusy=false;let aiReady=false;
 function aiGetKey(){
   return new Promise(function(res){
@@ -1375,7 +1456,10 @@ async function aiSendMsg(){
   try{
     const key=await aiGetKey();
     if(!key){th.remove();aiHist.pop();aiRender('err','⚠️ AI-чат доступен только в приложении (exe-версия).');throw new Error('nokey');}
-    const msgs=[{role:'system',content:AI_SYSTEM}].concat(aiHist.slice(-12));
+    let msgs=[{role:'system',content:AI_SYSTEM}];
+    const kb=aiKB(q);
+    if(kb)msgs.push({role:'system',content:'БАЗА ЗНАНИЙ справочника Doomsday Guide (используй эти данные как источник истины):\n'+kb});
+    msgs=msgs.concat(aiHist.slice(-12));
     const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
       method:'POST',
       headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},
