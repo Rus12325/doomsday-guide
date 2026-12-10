@@ -26,14 +26,44 @@ def _load_fb_token():
 
 FB_TOKEN = _load_fb_token()
 
-APP_VERSION = '1.5.6'
+APP_VERSION = '1.5.7'
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+EOL = chr(13) + chr(10)  # CRLF для bat-файла
 
 
 def resource_dir():
     if hasattr(sys, '_MEIPASS'):
         return os.path.join(sys._MEIPASS, 'doomsday-guide')
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'doomsday-guide')
+
+
+def _write_update_bat(bat, tmp, target, pid):
+    """Bat-файл установки обновления: ждёт закрытия приложения, заменяет exe (с ретраями),
+    запускает новый. Ждём по имени образа, а не подстрокой PID — иначе цикл может не выйти."""
+    L = []
+    a = L.append
+    a('@echo off' + EOL)
+    a(':wait' + EOL)
+    a('tasklist /FI "PID eq %d" /NH 2>nul | find /I "DoomsdayGuide" >nul' % pid + EOL)
+    a('if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait)' + EOL)
+    a('set /a tries=0' + EOL)
+    a(':copy' + EOL)
+    a('copy /Y "%s" "%s" >nul 2>&1' % (tmp, target) + EOL)
+    a('if not errorlevel 1 goto launch' + EOL)
+    a('set /a tries+=1' + EOL)
+    a('if %tries% geq 15 goto launchtmp' + EOL)
+    a('timeout /t 1 /nobreak >nul' + EOL)
+    a('goto copy' + EOL)
+    a(':launchtmp' + EOL)
+    a('start "" "%s"' % tmp + EOL)
+    a('exit' + EOL)
+    a(':launch' + EOL)
+    a('del "%s"' % tmp + EOL)
+    a('start "" "%s"' % target + EOL)
+    a('del "%~f0"' + EOL)
+    with open(bat, 'w') as f:
+        f.write(''.join(L))
+
 
 
 class UpdaterApi:
@@ -101,16 +131,7 @@ class UpdaterApi:
                 os.remove(tmp)
                 return {'ok': False, 'error': 'скачанный файл слишком мал — ошибка загрузки'}
             bat = os.path.join(tempfile.gettempdir(), 'doomsday_update.bat')
-            pid = os.getpid()
-            with open(bat, 'w') as f:
-                f.write('@echo off\r\n')
-                f.write(':wait\r\n')
-                f.write('tasklist /FI "PID eq %d" | find /I "%d" >nul\r\n' % (pid, pid))
-                f.write('if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait)\r\n')
-                f.write('copy /Y "%s" "%s"\r\n' % (tmp, target))
-                f.write('del "%s"\r\n' % tmp)
-                f.write('start "" "%s"\r\n' % target)
-                f.write('del "%~f0"\r\n')
+            _write_update_bat(bat, tmp, target, os.getpid())
             subprocess.Popen(['cmd', '/c', bat], creationflags=DETACHED, close_fds=True)
             time.sleep(0.5)
             try:
