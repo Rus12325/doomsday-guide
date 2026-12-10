@@ -174,7 +174,12 @@
   .cp-cell.loses{background:rgba(192,57,43,.18); color:#e8918a}
   /* Медведь */
   .bearwave{border:1px solid var(--line); border-left:3px solid var(--acc); background:var(--card); border-radius:10px; padding:12px 14px; margin:8px 0}
-.fbchips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .aimsg{max-width:86%; padding:10px 14px; border-radius:14px; margin:6px 0; font-size:14.5px; line-height:1.45; overflow-wrap:anywhere; white-space:pre-wrap}
+  .aimsg.user{margin-left:auto; background:var(--acc); color:#fff; border-bottom-right-radius:4px}
+  .aimsg.bot{margin-right:auto; background:var(--card); border:1px solid var(--line); border-bottom-left-radius:4px}
+  .aimsg.err{background:rgba(220,80,80,.12); border:1px solid rgba(220,80,80,.4); color:var(--txt)}
+  #aiLog{display:flex; flex-direction:column; min-height:300px; max-height:62vh; overflow-y:auto}
+  .fbchips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .fbchip{padding:5px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;cursor:pointer;background:var(--card);color:inherit}
 .fbchip.cur{border-color:var(--acc);color:var(--acc)}
 .fbchip.done{border-color:var(--acc)}
@@ -233,6 +238,7 @@ textarea.fbInp{min-height:110px;resize:vertical}
       <button data-t="community">Сообщества</button>
     </div>
   </div>
+  <button data-t="aichat">🤖 AI-помощник</button>
   <span class="navsp"></span>
   <button data-t="feedback" class="navfb">💬 Обратная связь</button>
   <button id="searchBtn" title="Ctrl+K">🔍</button>
@@ -1012,6 +1018,19 @@ textarea.fbInp{min-height:110px;resize:vertical}
   <div class="tip">📌 <b>Как ввести:</b> портрет (левый верхний угол) → <b>Настройки</b> → иконка подарка / «Gift Code» → ввести код латиницей → «Обмен». Награды приходят в игровую почту.</div>
   <div class="warn">⚠️ Код не работает? Причины: <b>истёк</b> (живут 1–3 недели), <b>регистр</b> (вводите точно как написано, лучше копировать), <b>1 раз на аккаунт</b>, <b>регион/сервер</b>, у DLS001 и DLSZOMBIE — <b>только новые аккаунты</b>. Новые коды выходят в среднем раз в 6 дней — следите в Discord и Telegram ниже.</div>
   <div id="codeList"></div>
+</section>
+
+<section class="tab" id="tab-aichat">
+  <h2>🤖 AI-помощник</h2>
+  <p class="sm mut">Отвечает на вопросы по игре <b>Doomsday: Last Survivors</b> и по этому приложению. Работает через Groq (модель openai/gpt-oss-120b). Это не официальная поддержка IGG — важные числа проверяйте в справочнике.</p>
+  <div class="card">
+    <div id="aiLog"><div class="aimsg bot">Привет! 👋 Я AI-помощник. Спроси что угодно про игру: героев, связки, рейды, экономику — или про то, как пользоваться этим справочником.</div></div>
+    <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+      <input id="aiInp" class="fbInp" style="margin:0" placeholder="Спросите что-нибудь… (Enter — отправить)">
+      <button id="aiSend" class="fbchip cur" style="white-space:nowrap;padding:9px 16px">Отправить</button>
+      <button id="aiClear" class="fbchip" title="Очистить переписку">🗑</button>
+    </div>
+  </div>
 </section>
 
 <section class="tab" id="tab-feedback">

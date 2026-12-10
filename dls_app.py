@@ -27,7 +27,23 @@ def _load_tg_config():
 
 TG_CONFIG = _load_tg_config()
 
-APP_VERSION = '1.6.1'
+
+def _load_ai_key():
+    """Ключ Groq для AI-помощника; файл ai_config.txt рядом с исходником, вшивается в exe."""
+    for d in ([getattr(sys, '_MEIPASS', '')] if hasattr(sys, '_MEIPASS') else []) + [os.path.dirname(os.path.abspath(__file__))]:
+        fp = os.path.join(d, 'ai_config.txt')
+        try:
+            with open(fp, 'r', encoding='utf-8') as f:
+                t = f.read().strip()
+            if t:
+                return t
+        except OSError:
+            pass
+    return ''
+
+AI_KEY = _load_ai_key()
+
+APP_VERSION = '1.7.0'
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 EOL = chr(13) + chr(10)  # CRLF для bat-файла
 
@@ -96,6 +112,10 @@ class UpdaterApi:
     def tg_config(self):
         """'<токен бота>:<chat_id>' для прямой отправки отзывов (пусто — отправка недоступна)."""
         return TG_CONFIG
+
+    def ai_key(self):
+        """Ключ Groq для AI-помощника (пусто — чат недоступен)."""
+        return AI_KEY
 
     def install_update(self, download_url):
         """Скачивает exe релиза, подменяет текущее приложение и запускает новое.

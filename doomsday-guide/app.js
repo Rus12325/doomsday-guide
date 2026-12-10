@@ -744,7 +744,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.6.1';
+const APP_VERSION_FALLBACK='1.7.0';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
@@ -952,7 +952,7 @@ function fmtEvDate(iso){
 renderEvents();
 
 /* ---- Поиск по всему справочнику (Ctrl+K) ---- */
-const TABS_TITLES={home:'Главная',heroes:'Герои',pairs:'Связки героев',beasts:'Звери',bear:'Антпед (Медведь)',talents:'Таланты',mech:'Механики',calc:'Калькуляторы',events:'Ивенты',checklist:'Чеклист',guides:'Гайды',community:'Сообщества',codes:'Коды'};
+const TABS_TITLES={home:'Главная',heroes:'Герои',pairs:'Связки героев',beasts:'Звери',bear:'Антпед (Медведь)',talents:'Таланты',mech:'Механики',calc:'Калькуляторы',events:'Ивенты',checklist:'Чеклист',guides:'Гайды',community:'Сообщества',codes:'Коды',aichat:'AI-помощник'};
 const SEARCH_INDEX=[];
 HEROES.forEach(h=>{SEARCH_INDEX.push({t:h.n+' ('+(h.en||'')+') — '+h.b+', тир '+(h.tier||'—'),tab:'heroes',act:function(){openHero(h.id);},key:(h.n+' '+(h.en||'')).toLowerCase()});});
 PAIRS.forEach(p=>{SEARCH_INDEX.push({t:p.l+' + '+p.a+' — '+p.w,tab:'pairs',key:(p.l+' '+p.a).toLowerCase()});});
@@ -961,6 +961,7 @@ Object.keys(TABS_TITLES).forEach(t=>{SEARCH_INDEX.push({t:TABS_TITLES[t],tab:t,k
 CODES.forEach(c=>{SEARCH_INDEX.push({t:'Код '+c.c+' — '+(c.s||c.u||''),tab:'codes',key:c.c.toLowerCase()});});
 [['Состав марша','calc'],['Сбор ресурсов','calc'],['Контр-пик','calc'],['Конвертер ускорений','calc'],['Верховный командующий','calc'],['Осколки и бейджи','calc'],['Состав марша под цель','calc'],['Планировщик звёзд чипов','beasts'],['Калькулятор шанса крита','beasts'],['Стоимость штаба','calc']].forEach(x=>{SEARCH_INDEX.push({t:x[0],tab:x[1],key:x[0].toLowerCase()});});
 ['Антпед','Ловушка сейсмической волны','карбон','Battle Fever','ошибки охоты'].forEach(k=>{SEARCH_INDEX.push({t:k,tab:'bear',key:k.toLowerCase()});});
+['AI-помощник','искусственный интеллект','чат','спросить','Groq'].forEach(k=>{SEARCH_INDEX.push({t:k,tab:'aichat',key:k.toLowerCase()});});
 function openSearch(){
   $('searchModal').classList.add('on');
   const inp=$('searchInp');inp.value='';renderSearch('');setTimeout(()=>inp.focus(),50);
@@ -1317,3 +1318,86 @@ function fbRender(){
   }
 }
 if($('fbChips')&&$('fbChips').appendChild)fbRender();
+
+/* ================= AI-помощник (Groq) ================= */
+const AI_MODEL='openai/gpt-oss-120b';
+const AI_SYSTEM='Ты — дружелюбный эксперт-помощник внутри фан-справочника «Doomsday Guide» по игре Doomsday: Last Survivors (IGG). '+
+ 'Отвечай ТОЛЬКО на русском языке, кратко и по делу (до 150 слов, списками где уместно). '+
+ 'Помогай по игре: герои и связки, ветки войск (пехота/райдеры/стрелки), звери и чипы, рейды (Антпед, Помпеи, Запретная зона, Био-безумие), ивенты, экономика, building. '+
+ 'Помогай по справочнику: вкладки (Главная, Герои, Связки героев, Звери, Рейды, Таланты, Механики, Калькуляторы, Ивенты, Чеклист, Гайды, Сообщества, Коды, Обратная связь), Ctrl+K — поиск, калькуляторы, отправка отзывов. '+
+ 'Если не уверен в точных числах — честно скажи и посоветуй вкладку справочника. Ты не поддержка IGG.';
+let aiHist=[];let aiBusy=false;let aiReady=false;
+function aiGetKey(){
+  return new Promise(function(res){
+    let n=0;
+    (function poll(){
+      try{
+        if(window.pywebview&&window.pywebview.api&&window.pywebview.api.ai_key){
+          Promise.resolve(window.pywebview.api.ai_key()).then(function(t){res(t||'');},function(){res('');});
+          return;
+        }
+      }catch(e){}
+      if(n++<20){setTimeout(poll,150);}else{res('');}
+    })();
+  });
+}
+function aiRender(role,text){
+  const log=$('aiLog');if(!log)return;
+  const d=fbEl('div','aimsg '+(role==='user'?'user':role==='err'?'err':'bot'),text);
+  log.appendChild(d);log.scrollTop=log.scrollHeight;
+  return d;
+}
+function aiInit(){
+  if(aiReady)return;aiReady=true;
+  const inp=$('aiInp'),send=$('aiSend');
+  if(!inp)return;
+  const doSend=function(){aiSendMsg();};
+  send.addEventListener('click',doSend);
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doSend();}});
+  $('aiClear').addEventListener('click',function(){
+    aiHist=[];
+    $('aiLog').innerHTML='';
+    aiRender('bot','Переписка очищена. Спрашивай! 👋');
+  });
+  aiGetKey().then(function(k){
+    if(!k)aiRender('err','⚠️ AI-чат доступен только в приложении (exe-версия). Скачайте DoomsdayGuide.exe с вкладки обновлений.');
+  });
+}
+async function aiSendMsg(){
+  if(aiBusy)return;
+  const inp=$('aiInp'),send=$('aiSend');
+  const q=(inp.value||'').trim();
+  if(!q)return;
+  aiRender('user',q);
+  inp.value='';aiBusy=true;send.disabled=true;send.textContent='…думает';
+  const th=aiRender('bot','⏳ Думаю…');
+  aiHist.push({role:'user',content:q});
+  try{
+    const key=await aiGetKey();
+    if(!key){th.remove();aiHist.pop();aiRender('err','⚠️ AI-чат доступен только в приложении (exe-версия).');throw new Error('nokey');}
+    const msgs=[{role:'system',content:AI_SYSTEM}].concat(aiHist.slice(-12));
+    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},
+      body:JSON.stringify({model:AI_MODEL,messages:msgs,max_tokens:2000,temperature:0.5})
+    });
+    const j=await r.json();
+    th.remove();
+    const ans=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
+    if(r.ok&&ans){
+      aiHist.push({role:'assistant',content:ans});
+      aiHist=aiHist.slice(-12);
+      aiRender('bot',ans.trim());
+    }else{
+      aiHist.pop();
+      const em=(j.error&&j.error.message)||('HTTP '+r.status);
+      aiRender('err','⚠️ Не получилось: '+em);
+    }
+  }catch(e){
+    th.remove();
+    if(String(e.message)!=='nokey'){aiHist.pop();aiRender('err','⚠️ Нет связи с AI. Проверьте интернет и попробуйте ещё раз.');}
+  }finally{
+    aiBusy=false;send.disabled=false;send.textContent='Отправить';
+  }
+}
+if($('aiLog')&&$('aiLog').appendChild)aiInit();
