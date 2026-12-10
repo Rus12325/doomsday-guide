@@ -162,12 +162,29 @@ function tierBadge(t){const cls={S:'t-S','S-':'t-Sm',A:'t-A',B:'t-B',C:'t-C',D:'
   return '<span class="tier '+cls+'">'+(t==='NEW'?'NEW':t)+'</span>';}
 
 /* ================= НАВИГАЦИЯ ================= */
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+function navMarkActive(btn){
+  document.querySelectorAll('nav button[data-t]').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('section.tab').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on');
-  $('tab-'+b.dataset.t).classList.add('on');
+  btn.classList.add('on');
+  $('tab-'+btn.dataset.t).classList.add('on');
+  document.querySelectorAll('nav .tg').forEach(g=>{
+    g.classList.remove('has-on');
+    if(g.querySelector('button[data-t].on'))g.classList.add('has-on');
+  });
+}
+document.querySelectorAll('nav button[data-t]').forEach(b=>b.addEventListener('click',()=>{
+  navMarkActive(b);
+  document.querySelectorAll('nav .tg.open').forEach(x=>x.classList.remove('open'));
   window.scrollTo(0,0);
+}));
+document.querySelectorAll('nav .tg-btn').forEach(b=>b.addEventListener('click',e=>{
+  e.stopPropagation();
+  const g=b.parentElement;
+  document.querySelectorAll('nav .tg.open').forEach(x=>{if(x!==g)x.classList.remove('open');});
+  g.classList.toggle('open');
+}));
+document.addEventListener('click',e=>{
+  if(!e.target.closest('nav .tg'))document.querySelectorAll('nav .tg.open').forEach(x=>x.classList.remove('open'));
 });
 
 /* ================= ГЕРОИ ================= */
@@ -727,7 +744,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.6.0';
+const APP_VERSION_FALLBACK='1.6.1';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';

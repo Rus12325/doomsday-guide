@@ -17,10 +17,24 @@
   header h1{font-size:26px; letter-spacing:.5px}
   header h1 em{color:var(--acc); font-style:normal}
   header p{color:var(--mut); margin-top:4px; max-width:760px}
-  nav{position:sticky; top:0; z-index:10; background:var(--bg2); border-bottom:1px solid var(--line); overflow-x:auto; white-space:nowrap}
-  nav button{background:none; border:none; color:var(--mut); padding:12px 16px; font-size:14.5px; cursor:pointer; border-bottom:2px solid transparent; font-family:inherit}
+  nav{position:sticky; top:0; z-index:30; background:var(--bg2); border-bottom:1px solid var(--line); overflow:visible; white-space:nowrap}
+  nav .wrap{display:flex; align-items:stretch; max-width:1200px; margin:0 auto; padding:0 12px}
+  nav button{background:none; border:none; color:var(--mut); padding:12px 14px; font-size:14.5px; cursor:pointer; border-bottom:2px solid transparent; font-family:inherit; white-space:nowrap}
   nav button:hover{color:var(--txt)}
   nav button.on{color:var(--acc); border-bottom-color:var(--acc)}
+  nav .tg{position:relative}
+  nav .tg-btn{display:flex; align-items:center; gap:5px}
+  nav .tg-btn .caret{font-size:10px; opacity:.6}
+  nav .tg.has-on .tg-btn{color:var(--acc); border-bottom-color:var(--acc)}
+  nav .tg-menu{display:none; position:absolute; top:100%; left:0; background:var(--bg2); border:1px solid var(--line); border-top:none; border-radius:0 0 12px 12px; min-width:230px; box-shadow:0 10px 28px rgba(0,0,0,.28); padding:6px; z-index:40}
+  nav .tg:hover .tg-menu, nav .tg.open .tg-menu{display:block}
+  nav .tg-menu button{display:block; width:100%; text-align:left; padding:10px 12px; border-bottom:none; border-radius:8px; font-size:14px}
+  nav .tg-menu button:hover{background:var(--card); color:var(--txt)}
+  nav .tg-menu button.on{color:var(--acc); background:var(--card)}
+  nav .navsp{flex:1}
+  nav .navfb{color:var(--txt); border:1px solid var(--line); border-radius:999px; padding:7px 14px; align-self:center; border-bottom-width:1px}
+  nav .navfb:hover{border-color:var(--acc); color:var(--acc)}
+  nav .navfb.on{color:var(--acc); border-color:var(--acc); border-bottom-width:1px}
   section.tab{display:none; padding:22px 0 60px}
   section.tab.on{display:block}
   h2{font-size:21px; margin:18px 0 10px; color:var(--acc)}
@@ -186,21 +200,42 @@ textarea.fbInp{min-height:110px;resize:vertical}
 </header>
 
 <nav><div class="wrap">
-  <button data-t="home" class="on">Главная</button>
-  <button data-t="heroes">Герои</button>
-  <button data-t="pairs">Связки героев</button>
-  <button data-t="beasts">Звери</button>
-  <button data-t="bear">Рейды</button>
-  <button data-t="talents">Таланты</button>
-  <button data-t="mech">Механики</button>
-  <button data-t="calc">Калькуляторы</button>
-  <button data-t="events">Ивенты</button>
-  <button data-t="checklist">Чеклист</button>
-  <button data-t="guides">Гайды</button>
-  <button data-t="community">Сообщества</button>
-  <button data-t="codes">Коды</button>
-  <button data-t="feedback">Обратная связь</button>
-  <button id="searchBtn" title="Ctrl+K">🔍 Поиск</button>
+  <button data-t="home" class="on">🏠 Главная</button>
+  <div class="tg">
+    <button class="tg-btn">🦸 Герои <span class="caret">▾</span></button>
+    <div class="tg-menu">
+      <button data-t="heroes">Список героев</button>
+      <button data-t="pairs">Связки героев</button>
+      <button data-t="talents">Таланты</button>
+    </div>
+  </div>
+  <div class="tg">
+    <button class="tg-btn">⚔️ Игра <span class="caret">▾</span></button>
+    <div class="tg-menu">
+      <button data-t="beasts">Звери</button>
+      <button data-t="bear">Рейды</button>
+      <button data-t="events">Ивенты</button>
+      <button data-t="mech">Механики</button>
+    </div>
+  </div>
+  <div class="tg">
+    <button class="tg-btn">🛠️ Инструменты <span class="caret">▾</span></button>
+    <div class="tg-menu">
+      <button data-t="calc">Калькуляторы</button>
+      <button data-t="checklist">Чеклист дня</button>
+      <button data-t="codes">Коды</button>
+    </div>
+  </div>
+  <div class="tg">
+    <button class="tg-btn">📖 Ещё <span class="caret">▾</span></button>
+    <div class="tg-menu">
+      <button data-t="guides">Гайды</button>
+      <button data-t="community">Сообщества</button>
+    </div>
+  </div>
+  <span class="navsp"></span>
+  <button data-t="feedback" class="navfb">💬 Обратная связь</button>
+  <button id="searchBtn" title="Ctrl+K">🔍</button>
 </div></nav>
 
 <div class="wrap">
