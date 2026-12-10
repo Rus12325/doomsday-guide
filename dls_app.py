@@ -26,7 +26,7 @@ def _load_tg_config():
 
 TG_CONFIG = _load_tg_config()
 
-APP_VERSION = '1.5.9'
+APP_VERSION = '1.5.10'
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 EOL = chr(13) + chr(10)  # CRLF для bat-файла
 

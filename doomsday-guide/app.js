@@ -727,7 +727,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.5.9';
+const APP_VERSION_FALLBACK='1.5.10';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
@@ -1269,16 +1269,23 @@ function fbRender(){
     const inp=document.createElement('input');inp.className='fbInp';inp.placeholder='Например: RusOBR, 476 регион';
     inp.value=fbw.nick;inp.addEventListener('input',function(){fbw.nick=inp.value;fbSave();});
     body.appendChild(inp);
-    if(fbw.text.trim().length>=3){
-      var act0=fbEl('div','fbchips');
-      var direct=fbEl('button','fbchip cur','\uD83D\uDCE8 Отправить прямо из приложения');
-      direct.addEventListener('click',function(){fbwSend(direct);});
-      act0.appendChild(direct);
-      body.appendChild(fbEl('div','sm',fbw.type+' → '+fbw.section+'. Предпросмотр отзыва:'));
-      const pv=fbEl('div','fbprev',fbText());
-      body.appendChild(pv);
-      body.appendChild(act0);
+    const sendW=fbEl('div','fbchips');
+    var direct=fbEl('button','fbchip cur','\uD83D\uDCE8 Отправить отзыв');
+    direct.addEventListener('click',function(){
+      if(fbw.text.trim().length<3){direct.textContent='\u270F\uFE0F Сначала опишите подробнее (минимум 3 символа)';return;}
+      fbwSend(direct);
+    });
+    function fbwSyncBtn(){
+      const ok=fbw.text.trim().length>=3;
+      direct.style.opacity=ok?'1':'.45';
+      direct.style.pointerEvents=ok?'auto':'none';
     }
+    fbwSyncBtn();
+    ta.addEventListener('input',fbwSyncBtn);
+    sendW.appendChild(direct);
+    body.appendChild(sendW);
+    body.appendChild(fbEl('div','sm',fbw.type+' → '+fbw.section+'. Предпросмотр отзыва:'));
+    body.appendChild(fbEl('div','fbprev',fbText()));
   }
   if(fbw.step>1){
     const back=fbEl('button','fbchip','\u2190 Назад');
