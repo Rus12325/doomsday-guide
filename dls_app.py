@@ -43,7 +43,7 @@ def _load_ai_key():
 
 AI_KEY = _load_ai_key()
 
-APP_VERSION = '1.7.1'
+APP_VERSION = '1.8.0'
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 EOL = chr(13) + chr(10)  # CRLF для bat-файла
 

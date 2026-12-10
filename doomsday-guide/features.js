@@ -1,0 +1,566 @@
+/* ================= v1.8.0: Мои инструменты ================= */
+/* Трекер героев, Моя пачка, Сравнение, Дневник рейдов, Викторина,
+   Напоминания (планировщик ивентов), Альянс, FAQ, экспорт, Ctrl+F, тосты */
+
+const FKEYS={mh:'ddMyHeroes',sq:'ddSquad',di:'ddDiary',al:'ddAlliance',pl:'ddPlan',qz:'ddQuizBest',fs:'ddFont'};
+function fLoad(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
+function fSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function F$(id){return document.getElementById(id);}
+function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.8.0';}
+
+/* ---- тосты ---- */
+let ddToastTimer=null;
+function showToast(title,msg,ms){
+  const t=F$('ddToast');if(!t)return;
+  t.innerHTML='';
+  t.appendChild(fEl('b',null,title));
+  t.appendChild(fEl('div',null,msg));
+  t.style.display='block';
+  if(ddToastTimer)clearTimeout(ddToastTimer);
+  ddToastTimer=setTimeout(function(){t.style.display='none';},ms||6000);
+}
+
+/* ---- экспорт в файл ---- */
+function downloadText(name,text){
+  try{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob(["\uFEFF"+text],{type:'text/plain;charset=utf-8'}));
+    a.download=name;a.click();
+    showToast('Экспорт','Файл '+name+' скачан.');
+  }catch(e){showToast('Экспорт','Не получилось скачать файл: '+e.message);}
+}
+
+/* ---- общие контролы ---- */
+function heroSorted(){return HERO_DATA.slice().sort(function(a,b){return a.n.localeCompare(b.n,'ru');});}
+function fillHeroSelect(sel,placeholder){
+  sel.innerHTML='';
+  if(placeholder!=null){const o=fEl('option',null,placeholder);o.value='';sel.appendChild(o);}
+  heroSorted().forEach(function(h){
+    const o=fEl('option',null,h.n+' — '+h.b+', тир '+h.tier);
+    o.value=String(h.id);sel.appendChild(o);
+  });
+}
+const TIER_SCORE={S:4,A:3,B:2,C:1};
+function tierPill(t){return '<span class="pill'+(t==='S'?' tS':'')+'">тир '+fEsc(t)+'</span>';}
+
+/* ================= АЛЬЯНС ================= */
+let alliance=fLoad(FKEYS.al,[]);
+function alSave(){fSave(FKEYS.al,alliance);}
+function alBdShort(bd){
+  if(!bd)return '—';
+  const p=String(bd).split('-');
+  return p.length>=3?p[2]+'.'+p[1]:(p.length===2?p[1]+'.'+p[0]:bd);
+}
+function alUpcoming(now,days){
+  now=now||new Date();
+  const lim=(days||60)*86400000;
+  const out=[];
+  alliance.forEach(function(m){
+    if(!m.bd)return;
+    const p=String(m.bd).split('-');
+    if(p.length<3)return;
+    const mm=+p[1],dd=+p[2];
+    let next=new Date(now.getFullYear(),mm-1,dd);
+    if(next<new Date(now.getFullYear(),now.getMonth(),now.getDate()))next=new Date(now.getFullYear()+1,mm-1,dd);
+    const left=next-new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    if(left<=lim)out.push({m:m,next:next,inDays:Math.round(left/86400000)});
+  });
+  out.sort(function(a,b){return a.inDays-b.inDays;});
+  return out;
+}
+function alBdTick(now){
+  now=now||new Date();
+  const t=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const out=[];
+  alliance.forEach(function(m){
+    if(!m.bd)return;
+    const p=String(m.bd).split('-');if(p.length<3)return;
+    const d=new Date(now.getFullYear(),+p[1]-1,+p[2]);
+    const diff=Math.round((d-t)/86400000);
+    if(diff===0){out.push({m:m,when:'сегодня'});showToast('🎂 День рождения!','У '+m.n+' ('+m.t+', '+m.r+') сегодня день рождения! Не забудь поздравить.',10000);}
+    else if(diff===1){out.push({m:m,when:'завтра'});showToast('🎂 Завтра ДР','У '+m.n+' ('+m.t+', '+m.r+') завтра день рождения.',10000);}
+  });
+  return out;
+}
+function alSummary(){
+  const cT={},cR={};let noBd=0;
+  alliance.forEach(function(m){cT[m.t]=(cT[m.t]||0)+1;cR[m.r]=(cR[m.r]||0)+1;if(!m.bd)noBd++;});
+  const parts=['Пехота: <b>'+(cT['Пехота']||0)+'</b>','Стрелки: <b>'+(cT['Стрелки']||0)+'</b>','Райдеры: <b>'+(cT['Райдеры']||0)+'</b>','Гарнизон: <b>'+(cR['Гарнизон']||0)+'</b>','Осадник: <b>'+(cR['Осадник']||0)+'</b>'];
+  let s='<p class="sm">Всего: <b>'+alliance.length+'</b>. '+parts.map(function(x){return '<span class="pill">'+x+'</span>';}).join('')+'</p>';
+  if(noBd)s+='<p class="sm mut">Без даты рождения: '+noBd+' — добавь, чтобы приходили напоминания.</p>';
+  return s;
+}
+function alRender(){
+  F$('alSummary').innerHTML=alliance.length?alSummary():'<p class="sm mut">Пока пусто. Добавь первого игрока.</p>';
+  const bd=F$('alBd');bd.innerHTML='';
+  const up=alUpcoming(new Date(),90);
+  if(!up.length)bd.innerHTML='<p class="sm mut">Дней рождения в ближайшие 90 дней нет (или даты не заполнены).</p>';
+  else up.forEach(function(u){
+    const r=fEl('div','itemrow');
+    const d=u.next;
+    r.innerHTML='<b>'+fEsc(u.m.n)+'</b><span class="ftag t2">'+fEsc(u.m.t)+'</span><span class="ftag t1">'+fEsc(u.m.r)+'</span><span>'+('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'</span>'+(u.inDays===0?'<span class="ok">🎉 сегодня!</span>':u.inDays===1?'<span class="ok">завтра</span>':'<span class="mut sm">через '+u.inDays+' дн.</span>');
+    bd.appendChild(r);
+  });
+  const list=F$('alList');list.innerHTML='';
+  if(!alliance.length){list.innerHTML='<p class="sm mut">Список участников пуст.</p>';return;}
+  alliance.slice().sort(function(a,b){return a.n.localeCompare(b.n,'ru');}).forEach(function(m){
+    const r=fEl('div','itemrow');
+    r.innerHTML='<b>'+fEsc(m.n)+'</b><span class="ftag t2">'+fEsc(m.t)+'</span><span class="ftag t1">'+fEsc(m.r)+'</span><span class="mut sm">🎂 '+alBdShort(m.bd)+'</span>';
+    const del=fEl('button','xdel','🗑');del.title='Удалить';
+    del.addEventListener('click',function(){alliance=alliance.filter(function(x){return x!==m;});alSave();alRender();});
+    r.appendChild(del);
+    list.appendChild(r);
+  });
+}
+function alAdd(){
+  const n=(F$('alName').value||'').trim();
+  if(!n){showToast('Альянс','Введите ник игрока.');return;}
+  alliance.push({n:n,t:F$('alType').value,r:F$('alRole').value,bd:F$('alBd').value||''});
+  F$('alName').value='';F$('alBd').value='';
+  alSave();alRender();showToast('Альянс','Игрок '+n+' добавлен.');
+}
+function alExport(){
+  if(!alliance.length){showToast('Альянс','Список пуст — нечего экспортировать.');return;}
+  downloadText('doomsday-alliance.json',JSON.stringify(alliance,null,2));
+}
+function alInit(){
+  F$('alAdd').addEventListener('click',alAdd);
+  F$('alExport').addEventListener('click',alExport);
+  F$('alImportBtn').addEventListener('click',function(){F$('alImport').click();});
+  F$('alImport').addEventListener('change',function(e){
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    const rd=new FileReader();
+    rd.onload=function(){
+      try{
+        const arr=JSON.parse(String(rd.result));
+        if(!Array.isArray(arr))throw new Error('не массив');
+        alliance=arr.filter(function(m){return m&&m.n;}).map(function(m){return {n:String(m.n),t:m.t||'Пехота',r:m.r||'Гарнизон',bd:m.bd||''};});
+        alSave();alRender();showToast('Альянс','Загружено игроков: '+alliance.length);
+      }catch(err){showToast('Альянс','Файл не похож на экспорт альянса.');}
+    };
+    rd.readAsText(f,'utf-8');
+    e.target.value='';
+  });
+  alRender();
+}
+
+/* ================= ТРЕКЕР ГЕРОЕВ ================= */
+let myH=fLoad(FKEYS.mh,{});
+function mhSave(){fSave(FKEYS.mh,myH);}
+const STAGE_LABELS=['не начат','ранние шаги','середина','почти готов','пробуждён'];
+function mhStageLabel(st){if(st<=0)return STAGE_LABELS[0];if(st<=4)return STAGE_LABELS[1];if(st<=8)return STAGE_LABELS[2];if(st<16)return STAGE_LABELS[3];return STAGE_LABELS[4];}
+function mhShardsLeft(h,st){
+  if(typeof FRAGS==='undefined')return 0;
+  const total=FRAGS[h.rar]||440;
+  return Math.round(total*(16-Math.min(st,16))/16);
+}
+function mhRender(){
+  const list=F$('mhList');list.innerHTML='';
+  const ids=Object.keys(myH);
+  if(!ids.length){list.innerHTML='<p class="sm mut">Вы пока ничего не качаете. Выберите героя сверху и нажмите «Добавить».</p>';F$('mhOut').innerHTML='';return;}
+  ids.forEach(function(id){
+    const h=HERO_DATA.find(function(x){return x.id===+id;});
+    if(!h)return;
+    const st=myH[id];
+    const r=fEl('div','itemrow');
+    r.innerHTML='<b>'+fEsc(h.n)+'</b><span class="ftag t2">'+fEsc(h.b)+'</span>'+tierPill(h.tier)+'<span class="mut sm">'+mhStageLabel(st)+', осталось ≈ <b>'+mhShardsLeft(h,st)+'</b> осколков до пробуждения</span>';
+    const sel=fEl('select','fbInp');sel.style.width='150px';sel.style.margin='0';
+    for(let i=0;i<=16;i++){const o=fEl('option',null,i===0?'шаг 0 (начало)':i===16?'шаг 16 (готово)':'шаг '+i);o.value=String(i);sel.appendChild(o);}
+    sel.value=String(st);
+    sel.addEventListener('change',function(){myH[id]=+sel.value;mhSave();mhRender();});
+    r.appendChild(sel);
+    const del=fEl('button','xdel','🗑');
+    del.addEventListener('click',function(){delete myH[id];mhSave();mhRender();});
+    r.appendChild(del);
+    list.appendChild(r);
+  });
+  mhAdvice();
+}
+function mhAdvice(){
+  const out=F$('mhOut');out.innerHTML='';
+  const ids=Object.keys(myH);
+  if(!ids.length)return;
+  const tips=[];
+  // что качать первым (порядок скилов)
+  ids.forEach(function(id){
+    const h=HERO_DATA.find(function(x){return x.id===+id;});
+    if(h&&h.pr&&myH[id]<16)tips.push('<b>'+fEsc(h.n)+'</b>: порядок скилов <b>'+fEsc(h.pr)+'</b>'+(h.ep?' (после пробуждения: эпик-скил '+fEsc(h.ep)+')':''));
+  });
+  if(tips.length)out.appendChild(Object.assign(fEl('div','fbprev','⚡ Порядок прокачки:\n'+tips.join('\n')),{innerHTML:'<b>⚡ Порядок прокачки скилов:</b><br>'+tips.join('<br>')}));
+  // незакрытые связки
+  if(typeof PAIRS!=='undefined'){
+    const miss=[];
+    PAIRS.forEach(function(p){
+      const hasL=ids.some(function(id){const h=HERO_DATA.find(function(x){return x.id===+id;});return h&&(h.n===p.l||h.n===p.a);});
+      if(!hasL)return;
+      const inSquad=ids.some(function(id){const h=HERO_DATA.find(function(x){return x.id===+id;});return h&&(h.n===p.l||h.n===p.a);});
+      const other=(HERO_DATA.find(function(x){return x.n===p.l;})&&myH[HERO_DATA.find(function(x){return x.n===p.l;}).id]!=null)?p.a:p.l;
+      const partner=HERO_DATA.find(function(x){return x.n===other;});
+      if(partner&&myH[partner.id]==null)miss.push('<b>'+fEsc(other)+'</b> — партнёр для вашей связки ('+fEsc(p.w)+')');
+    });
+    if(miss.length)out.appendChild(Object.assign(fEl('div','fbprev'),{innerHTML:'<b>🔗 Незакрытые связки:</b><br>'+miss.slice(0,6).join('<br>')}));
+  }
+}
+function mhAdd(){
+  const sel=F$('mhSel');
+  if(!sel.value){showToast('Трекер','Сначала выберите героя.');return;}
+  myH[sel.value]=myH[sel.value]!=null?myH[sel.value]:0;
+  mhSave();mhRender();showToast('Трекер','Герой добавлен в прокачку.');
+}
+function mhInit(){
+  fillHeroSelect(F$('mhSel'),'— выберите героя —');
+  F$('mhAdd').addEventListener('click',mhAdd);
+  mhRender();
+}
+
+/* ================= МОЯ ПАЧКА ================= */
+let squad=fLoad(FKEYS.sq,['','','','','']);
+function sqSave(){fSave(FKEYS.sq,squad);}
+function sqAnalyze(ids){
+  const hs=ids.map(function(id){return HERO_DATA.find(function(x){return x.id===id;});}).filter(Boolean);
+  if(hs.length<2)return '<p class="sm mut">Выберите хотя бы двух героев — и я разберу пачку: состав по веткам, роли, синергию и чего не хватает.</p>';
+  const tips=[];
+  const cnt={};hs.forEach(function(h){cnt[h.b]=(cnt[h.b]||0)+1;});
+  if(!cnt['Пехота'])tips.push(['bad','Нет пехоты — некому держать удар и строить линию. Добавьте танкового пехотинца (например, Тома).']);
+  if((cnt['Пехота']||0)>3)tips.push(['bad','Больше трёх пехотинцев — пачка почти не наносит урона на охоте и в осаде.']);
+  if(!cnt['Райдеры']&&!cnt['Стрелки'])tips.push(['bad','Нет основного урона: добавьте стрелков или райдеров.']);
+  if(hs.length<5)tips.push(['warn','В пачке '+hs.length+' из 5 героев — полный состав сильнее за счёт баффов на весь отряд.']);
+  const heal=hs.some(function(h){return /леч|хил|ремонт|поддерж|связист|эвак/i.test((h.role||'')+' '+(h.note||''));});
+  if(!heal)tips.push(['bad','Нет героя с лечением/поддержкой — в затяжных боях марша не хватит.']);
+  const sc=hs.reduce(function(s,h){return s+(TIER_SCORE[h.tier]||2);},0)/hs.length;
+  tips.push([sc>=3.5?'ok':'warn','Средний тир пачки: '+sc.toFixed(1)+'/4 ('+(sc>=3.5?'сильная':sc>=2.5?'рабочая':'слабая')+' для меты).']);
+  if(typeof PAIRS!=='undefined'){
+    PAIRS.forEach(function(p){
+      const inL=hs.some(function(h){return h.n===p.l;}),inA=hs.some(function(h){return h.n===p.a;});
+      if(inL&&inA)tips.push(['ok','Синергия '+p.l+' + '+p.a+': '+p.why]);
+      else if(inL)tips.push(['warn','К '+p.l+' просится '+p.a+' ('+p.w+').']);
+      else if(inA)tips.push(['warn','К '+p.a+' просится '+p.l+' ('+p.w+').']);
+    });
+  }
+  const ico={ok:'✅',bad:'❌',warn:'⚠️'};
+  return '<b>Разбор пачки:</b><br>'+tips.map(function(t){return ico[t[0]]+' '+fEsc(t[1]);}).join('<br>');
+}
+function sqRender(){
+  const picks=F$('sqPicks');picks.innerHTML='';
+  for(let i=0;i<5;i++){
+    const sel=fEl('select','fbInp');sel.style.maxWidth='260px';sel.style.margin='0';
+    fillHeroSelect(sel,'Слот '+(i+1)+' — пусто');
+    if(squad[i])sel.value=String(squad[i]);
+    (function(idx){sel.addEventListener('change',function(){squad[idx]=sel.value?+sel.value:'';sqSave();sqRender();});})(i);
+    picks.appendChild(sel);
+  }
+  F$('sqOut').innerHTML=sqAnalyze(squad.filter(Boolean));
+}
+function sqInit(){
+  sqRender();
+  F$('sqClear').addEventListener('click',function(){squad=['','','','',''];sqSave();sqRender();});
+}
+
+/* ================= СРАВНЕНИЕ ГЕРОЕВ ================= */
+function cmpRender(){
+  const picks=F$('cmpPicks');picks.innerHTML='';
+  for(let i=0;i<3;i++){
+    const sel=fEl('select','fbInp');sel.style.maxWidth='260px';sel.style.margin='0';
+    fillHeroSelect(sel,'Герой '+(i+1)+' — пусто');
+    if(cmpSel[i])sel.value=String(cmpSel[i]);
+    (function(idx){sel.addEventListener('change',function(){cmpSel[idx]=sel.value?+sel.value:'';fSave('ddCmp',cmpSel);cmpRender();});})(i);
+    picks.appendChild(sel);
+  }
+  const out=F$('cmpOut');
+  const hs=cmpSel.map(function(id){return HERO_DATA.find(function(x){return x.id===id;});}).filter(Boolean);
+  if(hs.length<2){out.innerHTML='<p class="sm mut">Выберите двух или трёх героев для сравнения.</p>';return;}
+  let html='<table class="cmp"><tr><th></th>'+hs.map(function(h){return '<th>'+fEsc(h.n)+' '+tierPill(h.tier)+'</th>';}).join('')+'</tr>';
+  function row(label,fn){html+='<tr><td><b>'+label+'</b></td>'+hs.map(function(h){return '<td>'+fn(h)+'</td>';}).join('')+'</tr>';}
+  row('Ветка',function(h){return fEsc(h.b);});
+  row('Тир / редкость',function(h){return fEsc(h.tier)+' / '+fEsc(h.rar||'—');});
+  row('Роль',function(h){return fEsc(h.role||'—');});
+  row('Заметка',function(h){return fEsc(h.note||'—');});
+  row('Порядок скилов',function(h){return h.pr?'<b>'+fEsc(h.pr)+'</b>':'—';});
+  row('Пробуждение',function(h){return fEsc(h.ep||'—');});
+  row('Скилы',function(h){return (h.sk||[]).map(function(s,i){return '<b>'+(i+1)+'. '+fEsc(s[0])+'</b> — '+fEsc(s[1]);}).join('<br>')||'—';});
+  if(typeof PAIRS!=='undefined')row('Связки',function(h){
+    const ps=PAIRS.filter(function(p){return p.l===h.n||p.a===h.n;});
+    return ps.length?ps.map(function(p){return fEsc(p.l+' + '+p.a)+' ('+fEsc(p.w)+')';}).join('<br>'):'—';
+  });
+  html+='</table>';
+  out.innerHTML=html;
+}
+let cmpSel=fLoad('ddCmp',['','','']);
+function cmpInit(){cmpRender();}
+
+/* ================= ДНЕВНИК РЕЙДОВ ================= */
+let diary=fLoad(FKEYS.di,[]);
+const DI_RAIDS=['Антпед','Помпеи','Запретная зона','Био-безумие','Поиск зверя','Другое'];
+function diSave(){fSave(FKEYS.di,diary);}
+function diStats(){
+  if(!diary.length)return '<p class="sm mut">Записей пока нет. Записывай урон после каждой охоты — увидишь прогресс.</p>';
+  const ds=diary.map(function(x){return +x.dmg||0;});
+  const total=ds.reduce(function(a,b){return a+b;},0);
+  const best=Math.max.apply(null,ds);
+  const last5=ds.slice(0,5),prev5=ds.slice(5,10);
+  let trend='';
+  if(prev5.length){
+    const a=last5.reduce(function(s,v){return s+v;},0)/last5.length,b=prev5.reduce(function(s,v){return s+v;},0)/prev5.length;
+    trend=a>b?' <span class="ok">📈 средний урон растёт</span>':a<b?' <span class="bad">📉 средний урон просел</span>':' <span class="mut">— ровно</span>';
+  }
+  return '<p class="sm">Охот: <b>'+diary.length+'</b> | Суммарный урон: <b>'+total.toLocaleString('ru')+'</b> | Средний: <b>'+Math.round(total/ds.length).toLocaleString('ru')+'</b> | Лучший: <b>'+best.toLocaleString('ru')+'</b>'+trend+'</p>';
+}
+function diRender(){
+  F$('diStats').innerHTML=diStats();
+  const list=F$('diList');list.innerHTML='';
+  if(!diary.length){list.innerHTML='<p class="sm mut">Пусто.</p>';return;}
+  diary.slice().sort(function(a,b){return b.ts-a.ts;}).forEach(function(x){
+    const r=fEl('div','itemrow');
+    r.innerHTML='<b>'+fEsc(x.d)+'</b><span class="ftag t1">'+fEsc(x.r)+'</span><span>'+(+x.dmg?'урон: <b>'+(+x.dmg).toLocaleString('ru')+'</b>':'')+'</span>'+(x.note?'<span class="mut sm">'+fEsc(x.note)+'</span>':'');
+    const del=fEl('button','xdel','🗑');
+    del.addEventListener('click',function(){diary=diary.filter(function(y){return y!==x;});diSave();diRender();});
+    r.appendChild(del);
+    list.appendChild(r);
+  });
+}
+function diAdd(){
+  const d=F$('diDate').value||new Date().toISOString().slice(0,10);
+  const dmg=+String(F$('diDmg').value).replace(/\s/g,'')||0;
+  diary.push({ts:Date.now(),d:d,r:F$('diRaid').value,dmg:dmg,note:(F$('diNote').value||'').trim()});
+  F$('diDmg').value='';F$('diNote').value='';
+  diSave();diRender();showToast('Дневник','Запись добавлена.');
+}
+function diExport(){
+  if(!diary.length){showToast('Дневник','Пока нечего экспортировать.');return;}
+  const lines=['Дневник рейдов — Doomsday Guide v'+fVer(),''];
+  diary.slice().sort(function(a,b){return b.ts-a.ts;}).forEach(function(x){lines.push('['+x.d+'] '+x.r+(x.dmg?' — урон '+x.dmg:'')+(x.note?' | '+x.note:''));});
+  downloadText('doomsday-diary.txt',lines.join('\n'));
+}
+function diInit(){
+  const sel=F$('diRaid');sel.innerHTML='';
+  DI_RAIDS.forEach(function(r){const o=fEl('option',null,r);sel.appendChild(o);});
+  F$('diDate').value=new Date().toISOString().slice(0,10);
+  F$('diAdd').addEventListener('click',diAdd);
+  F$('diExport').addEventListener('click',diExport);
+  diRender();
+}
+
+/* ================= ВИКТОРИНА ================= */
+function qzShuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function qzPick(arr,n){return qzShuffle(arr).slice(0,n);}
+function qzMake(count){
+  const qs=[];const usedH=new Set();let guard=0;
+  function pickHero(){let h;do{h=HERO_DATA[Math.floor(Math.random()*HERO_DATA.length)];}while(usedH.has(h.id)&&guard++<200);usedH.add(h.id);return h;}
+  const branches=['Пехота','Райдеры','Стрелки'];
+  while(qs.length<count&&guard<600){
+    const type=qs.length%4;
+    if(type===0){
+      const h=pickHero();
+      const wrong=branches.filter(function(b){return b!==h.b;});
+      qs.push({q:'Какая ветка войск у героя '+h.n+'?',opts:qzShuffle([h.b,wrong[0],wrong[1]]),a:h.b,why:h.n+' — '+h.b+', тир '+h.tier+'.'});
+    }else if(type===1){
+      const h=pickHero();
+      const tiers=qzShuffle(['S','A','B','C'].filter(function(t){return t!==h.tier;})).slice(0,3);
+      qs.push({q:'Какой тир у героя '+h.n+'?',opts:qzShuffle([h.tier].concat(tiers)),a:h.tier,why:h.n+' — '+h.b+', тир '+h.tier+' ('+(h.role||'')+')'});
+    }else if(type===2&&typeof PAIRS!=='undefined'&&PAIRS.length){
+      const p=PAIRS[Math.floor(Math.random()*PAIRS.length)];
+      const lead=Math.random()<.5?p.l:p.a;
+      const partner=lead===p.l?p.a:p.l;
+      const wrong=qzPick(HERO_DATA.filter(function(h){return h.n!==partner&&h.n!==lead;}).map(function(h){return h.n;}),3);
+      qs.push({q:'Кто классический партнёр для '+lead+' в связках?',opts:qzShuffle([partner].concat(wrong)),a:partner,why:p.why||lead+' + '+partner+' — '+p.w});
+    }else if(type===3&&typeof BEAST_PAIRS!=='undefined'&&BEAST_PAIRS.length){
+      const p=BEAST_PAIRS[Math.floor(Math.random()*BEAST_PAIRS.length)];
+      const wrong=qzPick(BEAST_PAIRS.filter(function(x){return x!==p;}).map(function(x){return x.s;}).concat(['Дракон','Мамонт']),3);
+      qs.push({q:'Какой зверь идёт в паре помощником к '+p.l+' ('+p.r+')?',opts:qzShuffle([p.s].concat(qzShuffle(wrong).slice(0,3))),a:p.s,why:(p.why||'')+' Пара: '+p.l+' + '+p.s+'.'});
+    }else{
+      const h=pickHero();
+      qs.push({q:'Какая ветка войск у героя '+h.n+'?',opts:qzShuffle([h.b].concat(branches.filter(function(b){return b!==h.b;}))),a:h.b,why:h.n+' — '+h.b+', тир '+h.tier+'.'});
+    }
+  }
+  return qs;
+}
+let qz=null;
+function qzBest(){return fLoad(FKEYS.qz,0);}
+function qzStart(){
+  qz={i:0,score:0,qs:qzMake(10),done:false};
+  qzRender();
+}
+function qzRender(){
+  const box=F$('quizBox');
+  if(!qz){box.innerHTML='<p class="sm mut">Нажмите «Начать» — 10 вопросов по героям, связкам и зверям. Все ответы — из данных этого справочника.</p>';F$('quizScore').innerHTML='';return;}
+  if(qz.done){
+    const best=qzBest();
+    box.innerHTML='<div class="fbprev"><b>Результат: '+qz.score+' из '+qz.qs.length+'</b>'+(qz.score>=8?' 🏆 Знаток!':qz.score>=5?' 👍 Неплохо!':' 📖 Перечитай гайды — и вперёд!')+'</div>';
+    F$('quizScore').innerHTML='<p class="sm">Личный рекорд: <b>'+Math.max(best,qz.score)+'</b> из 10.</p><button id="qzAgain" class="fbchip cur">🔄 Ещё раз</button> <button id="qzSend" class="fbchip">📨 Отправить результат в Telegram</button>';
+    F$('qzAgain').addEventListener('click',qzStart);
+    F$('qzSend').addEventListener('click',qzSend);
+    return;
+  }
+  const item=qz.qs[qz.i];
+  box.innerHTML='';
+  const h=fEl('p');h.innerHTML='<b>Вопрос '+(qz.i+1)+' из '+qz.qs.length+'</b></p>';
+  box.appendChild(h);
+  const qq=fEl('p',null,item.q);qq.style.fontWeight='600';box.appendChild(qq);
+  item.opts.forEach(function(o){
+    const b=fEl('button','fbopt',o);
+    b.addEventListener('click',function(){
+      if(qz.answered)return;
+      qz.answered=true;
+      const right=o===item.a;
+      if(right)qz.score++;
+      b.classList.add(right?'ok':'bad');
+      const why=fEl('p','sm',right?'✅ Верно! '+item.why:'❌ Правильно: '+item.a+'. '+item.why);
+      box.appendChild(why);
+      const nxt=fEl('button','fbopt',qz.i+1<qz.qs.length?'Далее →':'Показать результат →');
+      nxt.addEventListener('click',function(){qz.i++;qz.answered=false;if(qz.i>=qz.qs.length){qz.done=true;const prev=qzBest();if(qz.score>prev)fSave(FKEYS.qz,qz.score);}qzRender();});
+      box.appendChild(nxt);
+    });
+    box.appendChild(b);
+  });
+}
+function qzSend(){
+  const btn=F$('qzSend');
+  function fail(msg){btn.textContent='📨 Отправить результат в Telegram';showToast('Викторина',msg);}
+  try{
+    if(!(window.pywebview&&window.pywebview.api&&window.pywebview.api.tg_config)){fail('Прямая отправка — только в приложении (exe).');return;}
+    btn.textContent='…отправляю';
+    Promise.resolve(window.pywebview.api.tg_config()).then(function(cfg){
+      const s=String(cfg||'');const i=s.lastIndexOf(':');
+      if(!s||i<1){fail('Отправка не настроена.');return;}
+      const token=s.slice(0,i),chat=s.slice(i+1);
+      fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({chat_id:chat,text:'🏆 Викторина «Знаток Doomsday»: '+qz.score+'/'+qz.qs.length+'\nПриложение v'+fVer()})
+      }).then(function(r){return r.json();}).then(function(j){
+        if(j&&j.ok){btn.textContent='✅ Отправлено!';showToast('Викторина','Результат ушел в Telegram.');}
+        else fail('Не получилось: '+((j&&j.description)||'ошибка сети'));
+      }).catch(function(){fail('Нет связи с Telegram.');});
+    },function(){fail('Отправка не настроена.');});
+  }catch(e){fail('Ошибка: '+e.message);}
+}
+function qzInit(){qzRender();F$('quizStart').addEventListener('click',qzStart);}
+
+/* ================= НАПОМИНАНИЯ (ПЛАНИРОВЩИК ИВЕНТОВ) ================= */
+const PL_SUGGEST=['Антпед','Помпеи','Запретная зона','Био-безумие','Поиск зверя','Сбор альянса','Другое'];
+const PL_DAYS=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+let plan=fLoad(FKEYS.pl,{shift:0,items:[]});
+let planFired=fLoad('ddPlanFired',{});
+function plSave(){fSave(FKEYS.pl,plan);}
+function plDayShort(days){return (days||[]).slice().sort(function(a,b){return ((a+6)%7)-((b+6)%7);}).map(function(d){return PL_DAYS[d];}).join(',');}
+function plannerTick(now){
+  now=now||new Date();
+  const out=[];
+  const day=now.getDay(),cur=now.getHours()*60+now.getMinutes();
+  const today=now.toISOString().slice(0,10);
+  (plan.items||[]).forEach(function(it){
+    if(!it.on||(it.days||[]).indexOf(day)<0)return;
+    const p=String(it.time||'').split(':');
+    if(p.length<2)return;
+    const ev=(+p[0])*60+(+p[1])-(+plan.shift||0)*60;
+    const left=ev-cur;
+    const key=it.id+':'+today;
+    if(planFired[key])return;
+    if(left>0&&left<=30){out.push({it:it,msg:'⏰ Через '+left+' мин: '+it.name});planFired[key]=1;}
+    else if(left<=0&&left>=-5){out.push({it:it,msg:'🚀 Начинается: '+it.name});planFired[key]=1;}
+  });
+  if(out.length){fSave('ddPlanFired',planFired);out.forEach(function(o){showToast('Напоминание',o.msg,10000);});}
+  return out.map(function(o){return o.msg;});
+}
+function plRender(){
+  const list=F$('plList');list.innerHTML='';
+  if(!(plan.items||[]).length){list.innerHTML='<p class="sm mut">Напоминаний нет. Пример: «Антпед», 20:00, пн-ср-пт.</p>';return;}
+  plan.items.forEach(function(it){
+    const r=fEl('div','itemrow');
+    r.innerHTML='<b>'+fEsc(it.name)+'</b><span class="ftag t2">'+fEsc(it.time)+' (сервер)</span><span class="mut sm">'+plDayShort(it.days)+'</span>'+(it.on?'<span class="ok">вкл</span>':'<span class="bad">выкл</span>');
+    const tg=fEl('button','fbchip',it.on?'Выключить':'Включить');tg.style.padding='4px 10px';
+    tg.addEventListener('click',function(){it.on=!it.on;plSave();plRender();});
+    const del=fEl('button','xdel','🗑');
+    del.addEventListener('click',function(){plan.items=plan.items.filter(function(x){return x!==it;});plSave();plRender();});
+    r.appendChild(tg);r.appendChild(del);
+    list.appendChild(r);
+  });
+}
+function plAdd(){
+  const name=(F$('plName').value||'').trim();
+  const time=F$('plTime').value;
+  const days=[];[0,1,2,3,4,5,6].forEach(function(d){if(F$('plDay'+d).checked)days.push(d);});
+  if(!name||!time||!days.length){showToast('Напоминания','Заполните название, время и хотя бы один день.');return;}
+  plan.items=plan.items||[];
+  plan.items.push({id:'p'+Date.now(),name:name,time:time,days:days,on:true});
+  F$('plName').value='';
+  plSave();plRender();showToast('Напоминания','«'+name+'» поставлено. Напомню за 30 минут и в начале.');
+}
+function plInit(){
+  const dl=fEl('datalist');dl.id='plSuggest';
+  PL_SUGGEST.forEach(function(s){const o=fEl('option');o.value=s;dl.appendChild(o);});
+  F$('plName').parentNode.appendChild(dl);
+  F$('plName').setAttribute('list','plSuggest');
+  const sb=F$('plShift');sb.value=String(plan.shift||0);
+  sb.addEventListener('change',function(){plan.shift=+sb.value||0;plSave();});
+  F$('plAdd').addEventListener('click',plAdd);
+  plRender();
+  setInterval(function(){try{plannerTick(new Date());}catch(e){}},20000);
+}
+
+/* ================= FAQ ================= */
+function faqInit(){/* контент статичный в index.html */}
+
+/* ================= ПОИСК ПО ВКЛАДКЕ (Ctrl+F) ================= */
+function findInit(){
+  document.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&String(e.key).toLowerCase()==='f'){
+      const bar=F$('findBar');if(!bar)return;
+      e.preventDefault();
+      bar.style.display='block';
+      F$('findInp').focus();F$('findInp').select();
+    }
+    if(e.key==='Escape'){const bar=F$('findBar');if(bar&&bar.style.display==='block')bar.style.display='none';}
+  });
+  const inp=F$('findInp');
+  if(!inp)return;
+  function doFind(){
+    const q=inp.value;
+    if(!q||typeof window.find!=='function')return;
+    window.find(q,false,false,true,false,false,false);
+  }
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doFind();}});
+  F$('findClose').addEventListener('click',function(){F$('findBar').style.display='none';});
+}
+
+/* ================= РАЗМЕР ШРИФТА ================= */
+function fontInit(){
+  const cur=fLoad(FKEYS.fs,100);
+  function apply(v){
+    const vv=Math.max(85,Math.min(125,v));
+    document.body.style.fontSize=vv+'%';
+    fSave(FKEYS.fs,vv);
+    return vv;
+  }
+  apply(cur);
+  const mi=F$('fontMinus'),pl=F$('fontPlus');
+  if(mi)mi.addEventListener('click',function(){apply(fLoad(FKEYS.fs,100)-5);});
+  if(pl)pl.addEventListener('click',function(){apply(fLoad(FKEYS.fs,100)+5);});
+}
+
+/* ================= ПОИСК ИНДЕКС + ИНИЦИАЛИЗАЦИЯ ================= */
+Object.assign(TABS_TITLES,{myheroes:'Мои герои',squad:'Моя пачка',compare:'Сравнение героев',diary:'Дневник рейдов',quiz:'Викторина',planner:'Напоминания',alliance:'Альянс',faq:'FAQ'});
+['Трекер героев','прокачка','мои герои','осколки до пробуждения'].forEach(function(k){SEARCH_INDEX.push({t:'Трекер героев',tab:'myheroes',key:k});});
+['моя пачка','состав отряда','анализ пачки','собрать пачку'].forEach(function(k){SEARCH_INDEX.push({t:'Моя пачка',tab:'squad',key:k});});
+['сравнение героев','сравнить','кто сильнее'].forEach(function(k){SEARCH_INDEX.push({t:'Сравнение героев',tab:'compare',key:k});});
+['дневник рейдов','урон','охота','статистика охоты'].forEach(function(k){SEARCH_INDEX.push({t:'Дневник рейдов',tab:'diary',key:k});});
+['викторина','знаток','тест знаний','квиз'].forEach(function(k){SEARCH_INDEX.push({t:'Викторина',tab:'quiz',key:k});});
+['напоминания','будильник','планировщик ивентов','напомнить'].forEach(function(k){SEARCH_INDEX.push({t:'Напоминания',tab:'planner',key:k});});
+['альянс','участники альянса','состав альянса','дни рождения','гарнизон','осадник'].forEach(function(k){SEARCH_INDEX.push({t:'Альянс',tab:'alliance',key:k});});
+['faq','частые вопросы','помощь','проблемы'].forEach(function(k){SEARCH_INDEX.push({t:'FAQ',tab:'faq',key:k});});
+
+(function(){
+  try{if(F$('alList'))alInit();}catch(e){}
+  try{if(F$('mhList'))mhInit();}catch(e){}
+  try{if(F$('sqPicks'))sqInit();}catch(e){}
+  try{if(F$('cmpPicks'))cmpInit();}catch(e){}
+  try{if(F$('diList'))diInit();}catch(e){}
+  try{if(F$('quizBox'))qzInit();}catch(e){}
+  try{if(F$('plList'))plInit();}catch(e){}
+  try{if(F$('findInp'))findInit();}catch(e){}
+  try{if(F$('fontMinus'))fontInit();}catch(e){}
+  try{
+    if(F$('alList')){const b=alBdTick(new Date());}
+  }catch(e){}
+})();

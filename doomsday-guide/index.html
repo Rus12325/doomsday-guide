@@ -193,6 +193,26 @@ textarea.fbInp{min-height:110px;resize:vertical}
   /* Заметки */
   .notesTa{width:100%; min-height:90px; box-sizing:border-box; background:var(--card2); border:1px solid var(--line); color:var(--txt); border-radius:10px; padding:10px; font:inherit; font-size:13.5px}
   #toTop{right:16px; bottom:16px}
+  /* v1.8.0 */
+  .frow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;margin:0 4px 4px 0;background:var(--card2)}
+  .pill.tS{border-color:var(--acc);color:var(--acc)}
+  .ftag{display:inline-block;padding:1px 8px;border-radius:6px;font-size:11.5px;margin-right:6px}
+  .ftag.t1{background:rgba(240,168,50,.15);color:var(--acc)}
+  .ftag.t2{background:rgba(80,170,220,.15);color:#6ab7e8}
+  .itemrow{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--card2);flex-wrap:wrap}
+  .itemrow b{min-width:90px}
+  .xdel{cursor:pointer;border:none;background:none;color:var(--mut);font-size:16px;padding:2px 6px}
+  .xdel:hover{color:#e8918a}
+  #ddToast{position:fixed;right:16px;bottom:64px;z-index:999;display:none;max-width:320px;background:var(--card);border:1px solid var(--acc);border-radius:12px;padding:12px 16px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+  #ddToast b{display:block;margin-bottom:4px;color:var(--acc)}
+  #findBar{position:fixed;top:0;left:0;right:0;z-index:998;display:none;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+  #findBar .frow{margin:0}
+  .ok{color:#8fd18f}.bad{color:#e8918a}
+  table.cmp{border-collapse:collapse;width:100%;font-size:13px}
+  table.cmp th,table.cmp td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+  table.cmp th{background:var(--card2)}
+  .fbInp.sel{width:auto}
 </style>
 </head>
 <body>
@@ -203,6 +223,9 @@ textarea.fbInp{min-height:110px;resize:vertical}
     <p>Неофициальный фан-справочник: тир-лист героев, скиллы, связки, таланты, гайды и калькуляторы. Работает офлайн — просто откройте этот файл. Данные собраны из гайдов и клиентных вики за декабрь 2026 года.</p>
   </div>
 </header>
+
+<div id="ddToast"></div>
+<div id="findBar"><div class="frow"><input id="findInp" class="fbInp" style="width:260px;margin:0" placeholder="Найти на этой странице… (Enter — дальше)"><button id="findClose" class="fbchip">✕</button></div></div>
 
 <nav><div class="wrap">
   <button data-t="home" class="on">🏠 Главная</button>
@@ -236,11 +259,31 @@ textarea.fbInp{min-height:110px;resize:vertical}
     <div class="tg-menu">
       <button data-t="guides">Гайды</button>
       <button data-t="community">Сообщества</button>
+      <button data-t="faq">FAQ</button>
+    </div>
+  </div>
+  <div class="tg">
+    <button class="tg-btn">⭐ Моё <span class="caret">▾</span></button>
+    <div class="tg-menu">
+      <button data-t="myheroes">Трекер героев</button>
+      <button data-t="squad">Моя пачка</button>
+      <button data-t="compare">Сравнение героев</button>
+      <button data-t="diary">Дневник рейдов</button>
+      <button data-t="quiz">Викторина</button>
+      <button data-t="planner">Напоминания</button>
+    </div>
+  </div>
+  <div class="tg">
+    <button class="tg-btn">🎖️ Альянс <span class="caret">▾</span></button>
+    <div class="tg-menu">
+      <button data-t="alliance">Состав альянса</button>
     </div>
   </div>
   <button data-t="aichat">🤖 AI-помощник</button>
   <span class="navsp"></span>
   <button data-t="feedback" class="navfb">💬 Обратная связь</button>
+  <button id="fontMinus" title="Меньше шрифт">A−</button>
+  <button id="fontPlus" title="Больше шрифт">A+</button>
   <button id="searchBtn" title="Ctrl+K">🔍</button>
 </div></nav>
 
@@ -1020,6 +1063,128 @@ textarea.fbInp{min-height:110px;resize:vertical}
   <div id="codeList"></div>
 </section>
 
+<section class="tab" id="tab-alliance">
+  <h2>🎖️ Состав альянса</h2>
+  <p class="sm mut">Кто чем играет: ветка войск (пехота / стрелки / райдеры), роль (гарнизон — оборона, осадник — атака) и дни рождения с напоминаниями. Данные хранятся только на этом компьютере; экспортируйте файл, чтобы перенести.</p>
+  <div class="card">
+    <div class="frow">
+      <input id="alName" class="fbInp" style="width:170px;margin:0" placeholder="Ник игрока">
+      <select id="alType" class="fbInp sel" style="margin:0"><option>Пехота</option><option>Стрелки</option><option>Райдеры</option></select>
+      <select id="alRole" class="fbInp sel" style="margin:0"><option>Гарнизон</option><option>Осадник</option></select>
+      <input id="alBd" type="date" class="fbInp" style="width:160px;margin:0" title="День рождения">
+      <button id="alAdd" class="fbchip cur">➕ Добавить</button>
+    </div>
+    <div class="frow">
+      <button id="alExport" class="fbchip" title="Скачать список файлом">⬇️ Экспорт</button>
+      <button id="alImportBtn" class="fbchip" title="Загрузить из файла">⬆️ Импорт</button>
+      <input id="alImport" type="file" accept=".json" style="display:none">
+    </div>
+    <div id="alSummary"></div>
+  </div>
+  <div class="card"><h3>🎂 Ближайшие дни рождения</h3><div id="alBd"></div></div>
+  <div class="card"><h3>Участники</h3><div id="alList"></div></div>
+</section>
+
+<section class="tab" id="tab-myheroes">
+  <h2>⭐ Трекер героев</h2>
+  <p class="sm mut">Отмечайте, кого качаете и на каком шаге пробуждения (0–16). Приложение посчитает оставшиеся осколки и подскажет порядок скилов и незакрытые связки.</p>
+  <div class="card">
+    <div class="frow">
+      <select id="mhSel" class="fbInp sel" style="max-width:320px;margin:0"></select>
+      <button id="mhAdd" class="fbchip cur">➕ Добавить в прокачку</button>
+    </div>
+    <div id="mhList"></div>
+  </div>
+  <div class="card" id="mhOut"></div>
+</section>
+
+<section class="tab" id="tab-squad">
+  <h2>🧩 Моя пачка</h2>
+  <p class="sm mut">Соберите 5 героев — разберём по веткам и ролям, найдём синергию из справочника связок и скажем, кого не хватает.</p>
+  <div class="card">
+    <div class="frow" id="sqPicks"></div>
+    <div id="sqOut" class="fbprev" style="margin-top:10px"></div>
+    <button id="sqClear" class="fbchip" style="margin-top:10px">🧹 Очистить</button>
+  </div>
+</section>
+
+<section class="tab" id="tab-compare">
+  <h2>⚖️ Сравнение героев</h2>
+  <p class="sm mut">Два-три героя бок о бок: ветка, тир, скилы, пробуждение и связки.</p>
+  <div class="card">
+    <div class="frow" id="cmpPicks"></div>
+    <div id="cmpOut" style="margin-top:10px;overflow-x:auto"></div>
+  </div>
+</section>
+
+<section class="tab" id="tab-diary">
+  <h2>📕 Дневник рейдов</h2>
+  <p class="sm mut">Записывайте урон после каждой охоты — увидите средний, лучший и динамику.</p>
+  <div class="card">
+    <div class="frow">
+      <input id="diDate" type="date" class="fbInp" style="width:150px;margin:0">
+      <select id="diRaid" class="fbInp sel" style="margin:0"></select>
+      <input id="diDmg" class="fbInp" style="width:150px;margin:0" placeholder="Урон (число)">
+      <input id="diNote" class="fbInp" style="width:220px;margin:0" placeholder="Заметка (необязательно)">
+      <button id="diAdd" class="fbchip cur">➕ Записать</button>
+      <button id="diExport" class="fbchip">⬇️ Экспорт</button>
+    </div>
+    <div id="diStats"></div>
+    <div id="diList"></div>
+  </div>
+</section>
+
+<section class="tab" id="tab-quiz">
+  <h2>🧠 Викторина «Знаток Doomsday»</h2>
+  <p class="sm mut">10 вопросов по героям, связкам и зверям — все ответы из данных этого справочника. Лучший результат можно отправить в Telegram разработчику.</p>
+  <div class="card">
+    <button id="quizStart" class="fbchip cur">▶️ Начать</button>
+    <div id="quizScore"></div>
+    <div id="quizBox" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<section class="tab" id="tab-planner">
+  <h2>⏰ Напоминания по ивентам</h2>
+  <p class="sm mut">Время указывайте серверное. «Сдвиг» — на сколько часов серверное время отличается от вашего (+1 значит сервер впереди). Напомню за 30 минут и в начале события, пока приложение открыто.</p>
+  <div class="card">
+    <div class="frow">
+      <input id="plName" class="fbInp" style="width:190px;margin:0" placeholder="Событие (напр. Антпед)">
+      <input id="plTime" type="time" class="fbInp" style="width:120px;margin:0">
+      <label class="sm">Сдвиг, ч: <input id="plShift" type="number" class="fbInp" style="width:64px;margin:0" value="0" step="1" min="-12" max="12"></label>
+    </div>
+    <div class="frow">
+      <label class="sm"><input type="checkbox" id="plDay1"> Пн</label>
+      <label class="sm"><input type="checkbox" id="plDay2"> Вт</label>
+      <label class="sm"><input type="checkbox" id="plDay3"> Ср</label>
+      <label class="sm"><input type="checkbox" id="plDay4"> Чт</label>
+      <label class="sm"><input type="checkbox" id="plDay5"> Пт</label>
+      <label class="sm"><input type="checkbox" id="plDay6"> Сб</label>
+      <label class="sm"><input type="checkbox" id="plDay0"> Вс</label>
+      <button id="plAdd" class="fbchip cur">➕ Поставить напоминание</button>
+    </div>
+    <div id="plList"></div>
+  </div>
+</section>
+
+<section class="tab" id="tab-faq">
+  <h2>❓ FAQ — частые вопросы</h2>
+  <div class="card">
+    <h3>Обновление не ставится / висит полоска</h3>
+    <p class="sm">Приложение закрывается и ставится само. Если полоска исчезла, а версия старая — просто запустите exe ещё раз. Лог обновления: %TEMP%\doomsday_update.log. Если совсем никак — скачайте exe с вкладки обновлений вручную.</p>
+    <h3>Отзыв не отправляется</h3>
+    <p class="sm">Прямая отправка работает только в exe-версии и при интернете. Если пишет «не получилось» — проверьте сеть и попробуйте ещё раз; кнопки-дубли никогда не пропадают.</p>
+    <h3>AI-помощник пишет «нет связи»</h3>
+    <p class="sm">AI-чат есть только в exe-версии и требует интернет. Если сеть есть, а ответа нет — подождите минуту (лимиты сервиса) и повторите вопрос.</p>
+    <h3>Где коды?</h3>
+    <p class="sm">Вкладка «Коды» в меню Инструменты. Коды вводятся в игре: Настройки → Обмен кодами.</p>
+    <h3>Куда писать пожелания?</h3>
+    <p class="sm">Вкладка «Обратная связь» — отзыв приходит разработчику прямо из приложения. Идеи и правки данных приветствуются!</p>
+    <h3>Данные (альянс, дневник, трекер) пропадут при обновлении?</h3>
+    <p class="sm">Нет — всё хранится в памяти браузера приложения на вашем компьютере и переживает обновления. На всякий случай есть экспорт в файл.</p>
+  </div>
+</section>
+
 <section class="tab" id="tab-aichat">
   <h2>🤖 AI-помощник</h2>
   <p class="sm mut">Отвечает на вопросы по игре <b>Doomsday: Last Survivors</b> и по этому приложению. Работает через Groq (модель openai/gpt-oss-120b). Это не официальная поддержка IGG — важные числа проверяйте в справочнике.</p>
@@ -1069,5 +1234,6 @@ textarea.fbInp{min-height:110px;resize:vertical}
 <button id="themeBtn" title="Светлая/тёмная тема">☀️</button>
 <script src="heroes-data.js"></script>
 <script src="app.js"></script>
+  <script src="features.js"></script>
 </body>
 </html>
