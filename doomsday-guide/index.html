@@ -213,6 +213,44 @@ textarea.fbInp{min-height:110px;resize:vertical}
   table.cmp th,table.cmp td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
   table.cmp th{background:var(--card2)}
   .fbInp.sel{width:auto}
+  /* ===== Mobile (телефон / APK) ===== */
+  @media (max-width:720px){
+    header{padding:16px 12px 12px}
+    header h1{font-size:18.5px; line-height:1.3}
+    header p{font-size:12px; margin-top:6px}
+    nav{overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none}
+    nav::-webkit-scrollbar{display:none}
+    nav .wrap{padding:0 4px; width:max-content; min-width:100%}
+    nav button{padding:10px 11px; font-size:13px}
+    nav .tg-menu{min-width:190px}
+    nav .navfb{padding:6px 11px; font-size:12.5px}
+    nav #fontMinus,nav #fontPlus{padding:10px 8px; font-size:12px}
+    .wrap{padding:0 10px}
+    section.tab{padding:14px 0 70px}
+    h2{font-size:17.5px} h3{font-size:15px}
+    .card,.calc{padding:12px 12px; margin:10px 0}
+    .fbchip{padding:6px 12px; font-size:13px}
+    .fbopt{padding:10px 12px}
+    .fbprev{font-size:12.5px; padding:8px 10px}
+    table{font-size:12.5px; display:block; overflow-x:auto; -webkit-overflow-scrolling:touch}
+    th,td{padding:5px 8px}
+    .frow input.fbInp,.frow select.fbInp,.frow textarea.fbInp{width:100%!important; max-width:none!important}
+    .filters input,.filters select{max-width:47%}
+    #aiLog{max-height:55vh; min-height:220px}
+    .aimsg{max-width:92%; font-size:13.5px}
+    .updrow{gap:8px}
+    .updbtns{margin-left:0}
+    .modal{padding:10px}
+    .modal-card{margin:14px auto; padding:14px}
+    #ddToast{left:12px; right:12px; max-width:none; bottom:74px}
+    #findBar{padding:6px 10px}
+    .itemrow{padding:8px; gap:8px}
+    .itemrow b{min-width:70px}
+    .bearwave{padding:10px 12px}
+    .clrow{padding:9px 10px; font-size:13.5px}
+    .evmeta{gap:6px}
+    #toTop{right:10px; bottom:12px}
+  }
 </style>
 </head>
 <body>
