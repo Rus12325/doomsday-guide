@@ -573,6 +573,9 @@ const DEFAULT_CLOUD_URL='';
 let filesPath='files';
 let filesItems=[];
 let filesCloud='';
+let filesCloudBase='';
+let filesCloudWeblink='';
+let filesCloudItems=[];
 function filesFetchCloud(){
   return new Promise(function(res){
     try{
@@ -586,12 +589,89 @@ function filesFetchCloud(){
 function filesRenderCloud(){
   const el=F$('filesCloud');if(!el)return;
   if(filesCloud){
-    el.innerHTML='<div class="itemrow fcloud" style="cursor:pointer;border-color:var(--acc)"><b>☁️ Папка с файлами — Облако Mail.ru</b><span class="mut sm">откроется в браузере</span><button class="fbchip cur">Открыть</button></div>';
+    el.innerHTML='<div class="itemrow fcloud" style="cursor:pointer;border-color:var(--acc)"><b>☁️ Папка с файлами — Облако Mail.ru</b><span class="mut sm">открыть всё в браузере</span><button class="fbchip cur">Открыть</button></div>';
     const b=el.querySelector('.fcloud');
     if(b)b.addEventListener('click',function(){ddOpenExt(filesCloud);});
   }else{
     el.innerHTML='';
   }
+}
+function filesCloudParse(url){
+  const m=String(url||'').match(/cloud\.mail\.ru\/public\/([^?#]+)/);
+  return m?m[1]:'';
+}
+function fIcon(x){
+  const n=String(x&&x.name||'').toLowerCase();
+  if(x&&x.type==='folder')return '📁';
+  if(/\.(jpe?g|png|gif|webp|bmp)$/.test(n))return '🖼️';
+  if(/\.(mp4|avi|mkv|mov|webm)$/.test(n))return '🎬';
+  if(/\.(mp3|wav|ogg|flac)$/.test(n))return '🎵';
+  if(/\.(zip|rar|7z|tar|gz)$/.test(n))return '📦';
+  if(/\.(exe|dll|msi|apk)$/.test(n))return '⚙️';
+  if(/\.pdf$/.test(n))return '📕';
+  if(/\.(xlsx|xls|csv)$/.test(n))return '📊';
+  if(/\.(docx?|rtf|txt|md)$/.test(n))return '📄';
+  return '📄';
+}
+function fDate(ts){
+  if(!ts)return '';
+  const d=new Date(ts*1000);
+  return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+d.getFullYear();
+}
+function filesCloudLoader(weblink){
+  return new Promise(function(res){
+    try{
+      if(window.pywebview&&window.pywebview.api&&window.pywebview.api.cloud_files){
+        Promise.resolve(window.pywebview.api.cloud_files(weblink)).then(function(r){res(r);},function(){res(null);});
+        return;
+      }
+      if(typeof AndroidBridge!=='undefined'&&AndroidBridge.cloudFiles){
+        const t=AndroidBridge.cloudFiles(weblink);
+        try{res(t?JSON.parse(t):null);}catch(e){res(null);}
+        return;
+      }
+      fetch('https://cloud.mail.ru/api/v2/folder?weblink='+encodeURIComponent(weblink)+'&offset=0&limit=200')
+        .then(function(r){return r.json();})
+        .then(function(d){res(d&&d.status===200?d:null);},function(){res(null);});
+    }catch(e){res(null);}
+  });
+}
+function filesLoadCloud(weblink){
+  weblink=weblink||filesCloudBase;
+  filesCloudWeblink=weblink;
+  const el=F$('filesCloudList');
+  if(el)el.innerHTML='<p class="sm mut">Загрузка списка из облака…</p>';
+  filesCloudLoader(weblink).then(function(resp){
+    const body=resp&&resp.ok?resp.body:resp;
+    if(!body||!Array.isArray(body.list)){if(el)el.innerHTML='';filesCloudItems=[];return;}
+    filesRenderCloudList(body);
+  });
+}
+function filesRenderCloudList(body){
+  const el=F$('filesCloudList');if(!el)return;
+  filesCloudItems=body.list||[];
+  const base=filesCloudBase;
+  const wb=String(body.weblink||base);
+  filesCloudWeblink=wb;
+  const relRaw=wb.length>base.length?wb.slice(base.length+1):'';
+  const rel=relRaw?relRaw.split('/'):[];
+  let html='';
+  html+='<div class="itemrow" style="border-color:var(--acc)"><b>☁️ '+fEsc(body.name||'Файлы')+'</b><span class="mut sm">'+(body.count?(body.count.files+' файл(ов), '+body.count.folders+' папок'):'')+'</span>'+(rel.length?'<button class="fbchip fcl-up">⬅️ Наверх</button>':'')+'</div>';
+  filesCloudItems.filter(function(x){return x.type==='folder';}).forEach(function(x){
+    html+='<div class="itemrow fcld" data-wb="'+fEsc(x.weblink)+'" style="cursor:pointer"><b>'+fIcon(x)+' '+fEsc(x.name)+'</b><span class="mut sm">папка'+(x.count&&x.count.files?', '+x.count.files+' файл(ов)':'')+'</span></div>';
+  });
+  filesCloudItems.filter(function(x){return x.type==='file';}).forEach(function(x){
+    html+='<div class="itemrow"><b>'+fIcon(x)+' '+fEsc(x.name)+'</b><span class="mut sm">'+humanSize(x.size)+(x.mtime?' · '+fDate(x.mtime):'')+'</span><button class="fbchip cur fcldl" data-url="https://cloud.mail.ru/public/'+encodeURI(x.weblink)+'">⬇️ Скачать</button></div>';
+  });
+  el.innerHTML=html;
+  const up=el.querySelector('.fcl-up');
+  if(up)up.addEventListener('click',function(){filesLoadCloud(base);});
+  [].slice.call(el.querySelectorAll('.fcld')).forEach(function(r){
+    r.addEventListener('click',function(){filesLoadCloud(r.getAttribute('data-wb'));});
+  });
+  [].slice.call(el.querySelectorAll('.fcldl')).forEach(function(b){
+    b.addEventListener('click',function(){ddOpenExt(b.getAttribute('data-url'));showToast('Файлообменник','Открою страницу файла — нажмите «Скачать».');});
+  });
 }
 function ddOpenExt(url){
   try{ if(window.pywebview&&window.pywebview.api&&window.pywebview.api.open_external){window.pywebview.api.open_external(url);return;} }catch(e){}
@@ -627,7 +707,12 @@ function filesRenderList(items){
 function filesLoad(path,force){
   filesPath=path||'files';
   const el=F$('filesList');if(!el)return;
-  filesFetchCloud().then(function(u){filesCloud=u;filesRenderCloud();});
+  filesFetchCloud().then(function(u){
+    filesCloud=u;
+    filesCloudBase=filesCloudParse(u);
+    filesRenderCloud();
+    if(filesCloudBase)filesLoadCloud(filesCloudBase);
+  });
   let cache=null;
   try{cache=JSON.parse(localStorage.getItem('ddFilesCache')||'null');}catch(e){}
   const fresh=cache&&cache.path===filesPath&&(Date.now()-(cache.ts||0)<300000);

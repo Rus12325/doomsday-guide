@@ -21,7 +21,8 @@
       ai_key: function () { return call('aiKey'); },
       check_release: function (repo) { return call('checkRelease', String(repo || 'Rus12325/doomsday-guide')); },
       install_update: function () { return call('installUpdate'); },
-      open_external: function (url) { return call('openUrl', String(url || '')); }
+      open_external: function (url) { return call('openUrl', String(url || '')); },
+      cloud_files: function (weblink) { return call('cloudFiles', String(weblink || '')); }
     }
   };
 

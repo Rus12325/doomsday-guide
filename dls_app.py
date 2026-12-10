@@ -126,6 +126,23 @@ class UpdaterApi:
         except Exception as e:
             return {'ok': False, 'error': str(e)}
 
+    def cloud_files(self, weblink):
+        """Список файлов публичной папки Облака Mail.ru (файлообменник)."""
+        import json as _json
+        import urllib.parse
+        import urllib.request
+        try:
+            w = str(weblink or '').strip()
+            url = 'https://cloud.mail.ru/api/v2/folder?weblink=' + urllib.parse.quote(w, safe='') + '&offset=0&limit=200'
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                data = _json.loads(r.read().decode('utf-8'))
+            if isinstance(data, dict) and data.get('status') == 200:
+                return {'ok': True, 'body': data.get('body')}
+            return {'ok': False, 'error': 'облако ответило ошибкой'}
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
+
     def install_update(self, download_url):
         """Скачивает exe релиза, подменяет текущее приложение и запускает новое.
 
