@@ -54,6 +54,28 @@ def resource_dir():
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'doomsday-guide')
 
 
+def is_installed():
+    """True для версии, установленной инсталлятором (папка с _internal рядом с exe),
+    False для портативного однофайлового exe."""
+    if not getattr(sys, 'frozen', False) or not hasattr(sys, '_MEIPASS'):
+        return False
+    return os.path.isdir(os.path.join(os.path.dirname(sys.executable), '_internal'))
+
+
+def _pick_update_asset(assets):
+    """Выбирает ассет обновления: установленной версии — установщик (Setup),
+    портативной — однофайловый DoomsdayGuide.exe."""
+    exes = [a for a in assets if a.get('name', '').lower().endswith('.exe')]
+    if not exes:
+        return ''
+    pref = 'DoomsdayGuide-Setup' if is_installed() else 'DoomsdayGuide.exe'
+    for a in exes:
+        n = a.get('name', '')
+        if n == pref or (pref.endswith('Setup') and n.startswith('DoomsdayGuide-Setup')):
+            return a.get('browser_download_url', '')
+    return exes[0].get('browser_download_url', '')
+
+
 def _write_update_bat(bat, tmp, target, pid):
     """Bat-файл установки обновления: ждёт закрытия приложения, заменяет exe (с ретраями),
     запускает новый. Ждём по имени образа, а не подстрокой PID — иначе цикл может не выйти."""
@@ -100,12 +122,12 @@ class UpdaterApi:
                 data = json.loads(r.read().decode('utf-8'))
         except Exception as e:
             return {'ok': False, 'error': str(e)}
-        assets = [a for a in data.get('assets', []) if a.get('name', '').lower().endswith('.exe')]
+        assets = data.get('assets', [])
         return {
             'ok': True,
             'latest': (data.get('tag_name') or '').lstrip('vV'),
             'notes': data.get('body') or '',
-            'download_url': assets[0]['browser_download_url'] if assets else '',
+            'download_url': _pick_update_asset(assets),
             'html_url': data.get('html_url') or '',
         }
 
@@ -192,6 +214,20 @@ class UpdaterApi:
                 log('fail: downloaded too small')
                 return {'ok': False, 'error': 'скачанный файл слишком мал — ошибка загрузки'}
             log('downloaded %d bytes' % os.path.getsize(tmp))
+            if 'setup' in os.path.basename(download_url).lower():
+                # Установленная версия: тихо запускаем новый установщик Inno Setup.
+                # /CLOSEAPPLICATIONS закроет приложение, /RESTARTAPPLICATIONS запустит заново.
+                log('launching silent setup')
+                subprocess.Popen([tmp, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART',
+                                  '/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS'],
+                                 cwd=os.path.dirname(tmp) or None,
+                                 creationflags=DETACHED, close_fds=True)
+                time.sleep(0.5)
+                try:
+                    webview.windows[0].destroy()
+                except Exception:
+                    pass
+                return {'ok': True}
             try:
                 # Стратегия 1: rename работающего exe + подложить новый
                 bak = target + '.old'
