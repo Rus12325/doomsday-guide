@@ -1,4 +1,4 @@
-/* Doomsday: Последние выжившие — справочник. Данные из гайдов и клиентных вики, дек. 2026. */
+/* Doomsday: Последние выжившие — справочник. Данные из гайдов и клиентских вики, дек. 2026. */
 'use strict';
 
 /* ================= ДАННЫЕ ================= */
@@ -97,9 +97,9 @@ const TALENTS=[
 ];
 
 const CODES=[
- {c:'2026THANKSGIVING',u:'истёк 14.12.2026',x:1},
- {c:'DLSWORLDRECORD',u:'до 31.12.2026',s:'пакет ускорений и ресурсов'},
- {c:'DLSDUNE3',u:'активен',s:'коллаборация Dune: Part Three — скины и ивенты (старт 19 ноября)'},
+ {c:'2026THANKSGIVING',u:'до 14.12.2026',e:'2026-12-14',s:'праздничный код ко Дню благодарения'},
+ {c:'DLSWORLDRECORD',u:'до 31.12.2026',e:'2026-12-31',s:'пакет ускорений и ресурсов'},
+ {c:'DLSDUNE3',u:'активен',e:'2026-12-16',s:'коллаборация Dune: Part Three — скины и ивенты (18.11–16.12.2026)'},
  {c:'FIELDOFPASSION',u:'активен (декабрь 2026)',s:'ресурсы (BlueStacks, 1 декабря)'},
  {c:'THX2ALL2026WCS',u:'активен, без даты конца',s:'чемпионатный код; часть наград — только участникам WCS'},
  {c:'dlszombie',u:'активен',s:'регистр важен — только в нижнем регистре'},
@@ -138,6 +138,7 @@ const CODES=[
  {c:'DLSCAPY25',u:'истёк',x:1},
  {c:'DLSXPACIFICRIM2025',u:'истёк',x:1},
  {c:'GRAFFITI2025',u:'истёк',x:1},
+
  {c:'HIDLS2025',u:'истёк',x:1},
  {c:'BIOBEAST2024',u:'истёк',x:1},
  {c:'WARMSUNDAY2024',u:'истёк',x:1},
@@ -158,15 +159,17 @@ function fmtT(sec){
   const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.round(sec%3600/60);
   return (d?d+' д ':'')+(h?h+' ч ':'')+(m?m+' мин':'')||'0 мин';
 }
-function tierBadge(t){const cls={S:'t-S','S-':'t-Sm',A:'t-A',B:'t-B',C:'t-C',D:'t-D',F:'t-F',NEW:'t-Sm'}[t]||'t-C';
+function tierBadge(t){const cls={S:'t-S','S-':'t-Sm',A:'t-A',B:'t-B',C:'t-C',D:'t-D',F:'t-F',NEW:'t-N','—':'t-X'}[t]||'t-C';
   return '<span class="tier '+cls+'">'+(t==='NEW'?'NEW':t)+'</span>';}
 
 /* ================= НАВИГАЦИЯ ================= */
 function navMarkActive(btn){
   document.querySelectorAll('nav button[data-t]').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('section.tab').forEach(x=>x.classList.remove('on'));
-  btn.classList.add('on');
+  document.querySelectorAll('nav button[data-t="'+btn.dataset.t+'"]').forEach(x=>x.classList.add('on'));
   $('tab-'+btn.dataset.t).classList.add('on');
+  document.body.classList.remove('nav-open');
+  const tt=$('topTitle');if(tt){const lb=document.querySelector('#sidenav button[data-t="'+btn.dataset.t+'"]');tt.textContent=lb?lb.textContent.trim():'';}
   document.querySelectorAll('nav .tg').forEach(g=>{
     g.classList.remove('has-on');
     if(g.querySelector('button[data-t].on'))g.classList.add('has-on');
@@ -183,6 +186,10 @@ document.querySelectorAll('nav .tg-btn').forEach(b=>b.addEventListener('click',e
   document.querySelectorAll('nav .tg.open').forEach(x=>{if(x!==g)x.classList.remove('open');});
   g.classList.toggle('open');
 }));
+/* Мобильное меню: кнопка «Меню» в нижней панели и ☰ в верхней */
+['menuBtn','menuBtn2'].forEach(id=>{const b=$(id);if(b)b.addEventListener('click',e=>{e.stopPropagation();document.body.classList.toggle('nav-open');});});
+if($('navShade'))$('navShade').addEventListener('click',()=>document.body.classList.remove('nav-open'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('nav-open');});
 document.addEventListener('click',e=>{
   if(!e.target.closest('nav .tg'))document.querySelectorAll('nav .tg.open').forEach(x=>x.classList.remove('open'));
 });
@@ -192,20 +199,24 @@ let fb='Все', fr='';
 const FAVKEY='dls_favs_v2';
 let favs=[];try{favs=JSON.parse(localStorage.getItem(FAVKEY)||'[]')}catch(e){favs=[]}
 function saveFavs(){try{localStorage.setItem(FAVKEY,JSON.stringify(favs))}catch(e){}}
+const MODE_RU={f:'поле',r:'сбор',g:'гарнизон'};
+/* Тир героя в выбранном режиме: tm[mode], иначе общий. Второе значение — взят ли общий тир вместо режимного */
+function heroTier(h,mode){if(mode&&h.tm&&h.tm[mode])return [h.tm[mode],false];return [h.tier,!!mode];}
 function renderHeroes(){
   const q=($('hq').value||'').toLowerCase();
   const ft=$('htier').value;
+  const md=$('hmode')?$('hmode').value:'';
   const favOnly=$('favOnly')&&$('favOnly').checked;
   const ord={'—':0.5,NEW:-1,S:0,'S-':1,A:2,B:3,C:4,D:5,F:6};
-  const rows=HEROES.filter(h=>(fb==='Все'||h.b===fb)&&(!ft||h.tier===ft)&&
+  const rows=HEROES.filter(h=>(fb==='Все'||h.b===fb)&&(!ft||heroTier(h,md)[0]===ft)&&
     (!fr||((h.role||'')+' '+(h.rt||[]).join(' ')).toLowerCase().includes(fr))&&
     (!favOnly||favs.includes(h.id))&&
     (!q||h.n.toLowerCase().includes(q)||(h.en||'').toLowerCase().includes(q)||(h.ep||'').toLowerCase().includes(q)))
-    .sort((a,b)=>((ord[a.tier]??9)-(ord[b.tier]??9))||a.b.localeCompare(b.b,'ru')||a.n.localeCompare(b.n,'ru'));
+    .sort((a,b)=>((ord[heroTier(a,md)[0]]??9)-(ord[heroTier(b,md)[0]]??9))||((md&&!(a.tm&&a.tm[md]))-(md&&!(b.tm&&b.tm[md])))||a.b.localeCompare(b.b,'ru')||a.n.localeCompare(b.n,'ru'));
   const cnt=$('heroCount');if(cnt)cnt.textContent='Показано: '+rows.length+' из '+HEROES.length;
   const list=$('heroList');
   if(!rows.length){list.innerHTML='<p class="mut">Ничего не найдено.</p>';return;}
-  list.innerHTML=rows.map(h=>'<div class="hero hclick" data-id="'+h.id+'"><div class="top">'+tierBadge(h.tier)+
+  list.innerHTML=rows.map(h=>{const ht=heroTier(h,md);return '<div class="hero hclick" data-id="'+h.id+'"><div class="top">'+tierBadge(ht[0])+(ht[1]?'<span class="mut sm" title="Для этого режима отдельной оценки нет — показан общий тир">общий</span>':'')+
     '<span class="nm">'+h.n+'</span><span class="br '+h.b+'">'+h.b+(h.bs==='c'?' ≈':'')+'</span>'+
     (h.rar?'<span class="mut sm">'+h.rar+'</span>':'')+
     '<button class="fav'+(favs.includes(h.id)?' on':'')+'" data-fav="'+h.id+'" title="В избранное">'+(favs.includes(h.id)?'★':'☆')+'</button></div>'+
@@ -214,10 +225,11 @@ function renderHeroes(){
     (h.note?'<div class="note">'+h.note+'</div>':'')+
     (h.ord?'<div class="meta">Порядок прокачки скиллов: '+h.ord+'</div>':'')+
     (!h.ord&&h.pr?'<div class="meta">Порядок прокачки скиллов: '+h.pr+' <span class="mut sm">(авто — оценка по описаниям)</span></div>':'')+
-    (h.sk&&h.sk.length?'<div class="meta sm">🛡 '+h.sk.length+' скилла — нажмите на карточку</div>':'')+'</div>').join('');
+    (h.sk&&h.sk.length?'<div class="meta sm">'+h.sk.length+' скилла и оценки по режимам — в карточке</div>':'')+'</div>';}).join('');
 }
 $('hq').oninput=renderHeroes;
 $('htier').onchange=renderHeroes;
+if($('hmode'))$('hmode').onchange=renderHeroes;
 if($('favOnly'))$('favOnly').onchange=renderHeroes;
 document.querySelectorAll('.fb').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.fb').forEach(x=>x.classList.remove('on'));
@@ -235,6 +247,13 @@ $('heroList').addEventListener('click',e=>{
 });
 
 /* ---- Карточка героя (модальное окно) ---- */
+const SRC_RU={pg:'Pocketgamer, 01.12.2026',ac:'AllClash, ≈ август 2026'};
+function heroModesHtml(h){
+  const cells=['f','r','g'].map(m=>{const v=h.tm&&h.tm[m];
+    return '<div class="mode'+(v?'':' mode-gen')+'"><span>'+MODE_RU[m]+'</span>'+tierBadge(v||h.tier)+(v?'':'<small>общий</small>')+'</div>';}).join('');
+  const src=h.src?Object.keys(h.src).map(k=>'<span class="chip">'+(SRC_RU[k]||k)+': <b>'+h.src[k]+'</b></span>').join(''):'';
+  return '<div class="modes">'+cells+'</div>'+(src?'<div class="chips"><span class="mut sm">Оценки источников:</span> '+src+'</div>':'');
+}
 function openHero(id){
   const h=HEROES.find(x=>x.id===id);if(!h)return;
   const pr=h.ord||h.pr||'';
@@ -246,11 +265,11 @@ function openHero(id){
     '<div class="top">'+tierBadge(h.tier)+'<span class="nm">'+h.n+'</span><span class="br '+h.b+'">'+h.b+(h.bs==='c'?' ≈':'')+'</span></div>'+
     '<p class="mut sm">'+(h.en||'')+(h.ep&&h.ep!=='—'?' · «'+h.ep+'»':'')+(h.rar?' · '+h.rar:'')+(h.f&&h.f!=='—'?' · фракция: '+h.f:'')+'</p>'+
     (rt?'<div class="chips">'+rt+'</div>':'')+
-    (h.note?'<div class="note">'+h.note+'</div>':'')+
+    (h.note?'<div class="note">'+h.note+'</div>':'')+heroModesHtml(h)+
     (h.ord?'<div class="meta">Порядок прокачки скиллов: '+h.ord+'</div>':'')+
     (!h.ord&&h.pr?'<div class="meta">Порядок прокачки скиллов: '+h.pr+' <span class="mut sm">(авто — оценка по описаниям скиллов)</span></div>':'')+
-    (sk?'<h3 class="skh">Скиллы</h3>'+sk:'<p class="mut sm">Данных о скиллах в клиентной базе нет.</p>')+
-    '<p class="mut sm">Источник: клиентная база wiki.doomsday-platform.ru + тир-листы сообщества (декабрь 2026).</p>';
+    (sk?'<h3 class="skh">Скиллы</h3>'+sk:'<p class="mut sm">Данных о скиллах в клиентской базе нет.</p>')+
+    '<p class="mut sm">Источник: клиентская база wiki.doomsday-platform.ru + тир-листы сообщества (декабрь 2026).</p>';
   $('heroModal').classList.add('on');
   document.body.style.overflow='hidden';
 }
@@ -425,11 +444,16 @@ $('marchTable').innerHTML='<table><tr><th>Штаб</th><th>Войск в мар�
  Object.entries(MARCH).map(([l,v])=>'<tr><td class="sc">'+l+'</td><td class="sc">'+fmt(v[0])+'</td><td class="sc">'+v[1]+'</td><td class="sc">'+fmt(v[2])+'</td></tr>').join('')+'</table>';
 
 /* ================= КОДЫ ================= */
+function daysLeft(iso){return Math.ceil((new Date(iso+'T23:59:59Z')-new Date())/864e5);}
+(function(){const now=new Date().toISOString().slice(0,10);
+  CODES.forEach(c=>{if(!c.x&&c.e&&c.e<now){c.x=1;c.u='истёк '+c.e.split('-').reverse().join('.');}});})();
 $('codeList').innerHTML='<h3>Активные (вводите как есть — регистр важен)</h3>'+
- CODES.filter(c=>!c.x).map(c=>'<div class="card sm" style="padding:10px 14px"><span class="code">'+c.c+'</span> — '+c.u+(c.s?'<p class="sm mut" style="margin:4px 0 0">'+c.s+'</p>':'')+'</div>').join('')+
+ CODES.filter(c=>!c.x).map(c=>'<div class="card sm codecard"><button class="code" data-copy="'+c.c+'" title="Скопировать">'+c.c+'</button> '+c.u+(c.e?' <span class="due'+(daysLeft(c.e)<=3?' soon':'')+'">осталось '+daysLeft(c.e)+' дн.</span>':'')+(c.s?'<p class="sm mut" style="margin:4px 0 0">'+c.s+'</p>':'')+'</div>').join('')+
  '<h3 style="margin-top:18px">Архив (истёкшие — не тратить время)</h3><p class="sm mut">Коды живут 1–3 недели и часто привязаны к ивентам и коллаборациям. История ниже — чтобы не вводить мёртвые коды из старых постов.</p>'+
  '<div class="grid g3">'+CODES.filter(c=>c.x).map(c=>'<div class="card sm" style="padding:8px 12px;opacity:.6"><span class="code">'+c.c+'</span> — '+c.u+'</div>').join('')+'</div>';
 
+$('codeList').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;
+  const v=b.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>{b.classList.add('copied');setTimeout(()=>b.classList.remove('copied'),1200);}).catch(()=>{});});
 /* ================= КАЛЬК: МАРШ ================= */
 const TYPES=[['inf','Пехота','c-inf'],['rid','Райдеры','c-rid'],['rng','Стрелки','c-rng'],['veh','Транспорт','c-veh']];
 const CLS={inf:'c-inf',rid:'c-rid',rng:'c-rng',veh:'c-veh'};
@@ -744,7 +768,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.8.0';
+const APP_VERSION_FALLBACK='1.9.0';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
@@ -910,6 +934,7 @@ const BAKED_EVENTS=[
  {n:'Биохимическое безумие (чипы)',when:'cycle',desc:'Главный источник легендарных чипов зверей. Лицензии переносятся после ивента, проходки — нет: тратите до конца. Зоны x2: Лаковая расщелина, Гнилой лес, Падальское болото, Стальные руины.',tags:['звери','чипы']},
  {n:'День благодарности / коллаборации',when:'cycle',desc:'Сезонные ивенты с бесплатными кодами и фрагментами — следите за вкладкой «Коды».',tags:['коды']}
 ];
+BAKED_EVENTS.unshift({n:'Коллаборация Dune: Part Three',when:'cycle',start:'2026-11-18T00:00:00Z',end:'2026-12-16T00:00:00Z',desc:'Испытания коллаборации дают эксклюзивные скины героев, транспорт и награды. Код DLSDUNE3 — во вкладке «Коды».',tags:['коллаборация','скины']});
 let EVENTS=BAKED_EVENTS.slice();
 let eventsFromBaked=true;
 function nextMonday(){
@@ -917,7 +942,11 @@ function nextMonday(){
   const add=(8-d.getDay())%7||7;
   return new Date(d.getTime()+add*864e5);
 }
+function evDays(iso){return Math.ceil((new Date(iso)-new Date())/864e5);}
 function evStatus(ev){
+  if(ev.start&&evDays(ev.start)>0)return '<span class="evst next">Начнётся через '+evDays(ev.start)+' дн.</span>';
+  if(ev.end){const d=evDays(ev.end);return d>0?'<span class="evst live">Идёт · закончится через '+d+' дн. ('+new Date(ev.end).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+')</span>':'<span class="evst">Завершён</span>';}
+  if(ev.start)return '<span class="evst live">Идёт с '+new Date(ev.start).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+'</span>';
   if(ev.when==='weekly'){
     const nm=nextMonday(),now=new Date();
     const dd=Math.ceil((nm-now)/864e5);
@@ -927,7 +956,9 @@ function evStatus(ev){
 }
 function renderEvents(){
   const el=$('evList');if(!el)return;
-  el.innerHTML=EVENTS.map(ev=>'<div class="ev"><h3>'+ev.n+'</h3>'+evStatus(ev)+
+  const live=EVENTS.filter(ev=>!(ev.end&&evDays(ev.end)<=0));
+  const rank=ev=>ev.end?0:ev.start?1:2;
+  el.innerHTML=live.slice().sort((a,b)=>rank(a)-rank(b)).map(ev=>'<div class="ev'+(ev.end||ev.start?' dated':'')+'"><h3>'+ev.n+'</h3>'+evStatus(ev)+
     '<p class="sm">'+(ev.desc||'')+'</p>'+
     ((ev.tags&&ev.tags.length)?'<div class="evmeta">'+ev.tags.map(t=>'<span class="chip">'+t+'</span>').join('')+'</div>':'')+
     '</div>').join('');
@@ -941,15 +972,26 @@ function fmtEvDate(iso){
   fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(data=>{
     if(Array.isArray(data)&&data.length){EVENTS=data;}
     else if(data&&Array.isArray(data.items)&&data.items.length){EVENTS=data.items;EVENTS.updated=data.updated||'';}
+    BAKED_EVENTS.forEach(b=>{if(b.end&&!EVENTS.some(e=>e.n===b.n))EVENTS.unshift(b);});
     eventsFromBaked=false;
     if(sync)sync.textContent='✅ Календарь обновлён с GitHub'+(EVENTS.updated?(' — '+fmtEvDate(EVENTS.updated)):'')+'. Приложение подхватывает его автоматически при каждом запуске.';
-    renderEvents();
+    renderEvents();renderHome();
   }).catch(()=>{
     if(sync)sync.textContent='📅 Показан встроенный календарь (нет сети или файл ещё не залит). Даты цикличные и приблизительные (≈).';
     renderEvents();
   });
 })();
 renderEvents();
+function renderHome(){
+  const set=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
+  const act=CODES.filter(c=>!c.x);
+  set('kHeroes',HEROES.length);set('kCodes',act.length);set('kCodesArc','активных кодов, в архиве '+(CODES.length-act.length));
+  const nowEl=$('nowInGame');if(!nowEl)return;
+  const dated=EVENTS.filter(ev=>ev.end&&evDays(ev.end)>0);
+  nowEl.innerHTML=(dated.length?dated.map(ev=>'<b>'+ev.n+'</b> — ещё '+evDays(ev.end)+' дн.').join('; ')+' ':'')+
+    'Активные коды: '+act.map(c=>'<span class="code">'+c.c+'</span>').join(' ')+' — подробнее во вкладке «Коды».';
+}
+renderHome();
 
 /* ---- Поиск по всему справочнику (Ctrl+K) ---- */
 const TABS_TITLES={home:'Главная',heroes:'Герои',pairs:'Связки героев',beasts:'Звери',bear:'Антпед (Медведь)',talents:'Таланты',mech:'Механики',calc:'Калькуляторы',events:'Ивенты',checklist:'Чеклист',guides:'Гайды',community:'Сообщества',codes:'Коды',aichat:'AI-помощник'};
@@ -1326,15 +1368,15 @@ const AI_SYSTEM='Ты — дружелюбный эксперт-помощник
  'Помогай по игре: герои и связки, ветки войск (пехота/райдеры/стрелки), звери и чипы, рейды (Антпед, Помпеи, Запретная зона, Био-безумие), ивенты, экономика, building. '+
  'Помогай по справочнику: вкладки (Главная, Герои, Связки героев, Звери, Рейды, Таланты, Механики, Калькуляторы, Ивенты, Чеклист, Гайды, Сообщества, Коды, Обратная связь), Ctrl+K — поиск, калькуляторы, отправка отзывов. '+
  'Если не уверен в точных числах — честно скажи и посоветуй вкладку справочника. Ты не поддержка IGG. '+
- 'ОБЯЗАТЕЛЬНО опирайся на БАЗУ ЗНАНИЙ из второго system-сообщения: точные проценты, коэффициенты, тиры и названия скилов бери ТОЛЬКО из неё. '+
+ 'ОБЯЗАТЕЛЬНО опирайся на БАЗУ ЗНАНИЙ из второго system-сообщения: точные проценты, коэффициенты, тиры и названия скиллов бери ТОЛЬКО из неё. '+
  'Связки и партнёров перечисляй только те, что есть в базе; если нужных данных в базе нет — так и скажи и посоветуй вкладку справочника, не выдумывай числа и не добавляй героев из своей памяти.';
 function aiNorm(s){return String(s||'').toLowerCase().replace(/\u0451/g,'\u0435');}
 function aiHeroCard(h){
   let t='ГЕРОЙ '+h.n+' ('+(h.en||'')+') — '+h.b+', тир '+h.tier+', '+(h.rar||'')+', роль: '+(h.role||'—')+'.';
   if(h.note)t+=' '+h.note;
   if(h.f)t+=' Фракция: '+h.f+'.';
-  if(h.pr)t+=' Порядок прокачки скилов: '+h.pr+'.';
-  if(h.ep)t+=' Пробуждение (эпик-скил): '+h.ep+'.';
+  if(h.pr)t+=' Порядок прокачки скиллов: '+h.pr+'.';
+  if(h.ep&&h.ep!=='—')t+=' Прозвище в игре: '+h.ep+'.';
   if(h.sk&&h.sk.length)t+='\nСкилы:\n'+h.sk.map(function(x,i){return (i+1)+'. '+x[0]+' — '+x[1];}).join('\n');
   return t;
 }

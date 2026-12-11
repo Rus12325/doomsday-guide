@@ -12,29 +12,7 @@
   }
   *{box-sizing:border-box; margin:0; padding:0}
   body{background:var(--bg); color:var(--txt); font-family:'Segoe UI',system-ui,Arial,sans-serif; font-size:15px; line-height:1.55}
-  header{background:linear-gradient(160deg,#2a1c10,#14161a 70%); border-bottom:2px solid var(--acc); padding:26px 20px 18px}
   .wrap{max-width:1100px; margin:0 auto; padding:0 16px}
-  header h1{font-size:26px; letter-spacing:.5px}
-  header h1 em{color:var(--acc); font-style:normal}
-  header p{color:var(--mut); margin-top:4px; max-width:760px}
-  nav{position:sticky; top:0; z-index:30; background:var(--bg2); border-bottom:1px solid var(--line); overflow:visible; white-space:nowrap}
-  nav .wrap{display:flex; align-items:stretch; max-width:1200px; margin:0 auto; padding:0 12px}
-  nav button{background:none; border:none; color:var(--mut); padding:12px 14px; font-size:14.5px; cursor:pointer; border-bottom:2px solid transparent; font-family:inherit; white-space:nowrap}
-  nav button:hover{color:var(--txt)}
-  nav button.on{color:var(--acc); border-bottom-color:var(--acc)}
-  nav .tg{position:relative}
-  nav .tg-btn{display:flex; align-items:center; gap:5px}
-  nav .tg-btn .caret{font-size:10px; opacity:.6}
-  nav .tg.has-on .tg-btn{color:var(--acc); border-bottom-color:var(--acc)}
-  nav .tg-menu{display:none; position:absolute; top:100%; left:0; background:var(--bg2); border:1px solid var(--line); border-top:none; border-radius:0 0 12px 12px; min-width:230px; box-shadow:0 10px 28px rgba(0,0,0,.28); padding:6px; z-index:40}
-  nav .tg:hover .tg-menu, nav .tg.open .tg-menu{display:block}
-  nav .tg-menu button{display:block; width:100%; text-align:left; padding:10px 12px; border-bottom:none; border-radius:8px; font-size:14px}
-  nav .tg-menu button:hover{background:var(--card); color:var(--txt)}
-  nav .tg-menu button.on{color:var(--acc); background:var(--card)}
-  nav .navsp{flex:1}
-  nav .navfb{color:var(--txt); border:1px solid var(--line); border-radius:999px; padding:7px 14px; align-self:center; border-bottom-width:1px}
-  nav .navfb:hover{border-color:var(--acc); color:var(--acc)}
-  nav .navfb.on{color:var(--acc); border-color:var(--acc); border-bottom-width:1px}
   section.tab{display:none; padding:22px 0 60px}
   section.tab.on{display:block}
   h2{font-size:21px; margin:18px 0 10px; color:var(--acc)}
@@ -136,8 +114,6 @@
   #toTop{position:fixed; right:16px; bottom:16px; display:none; background:#2a3550; color:#fff; border:1px solid #4a5f92; border-radius:50%; width:42px; height:42px; font-size:18px; cursor:pointer; z-index:40}
   #toTop.on{display:block}
   /* Поиск */
-  #searchBtn{background:none; border:1px solid var(--line); color:var(--mut); border-radius:10px; padding:4px 12px; cursor:pointer; font-size:13px; margin-left:10px}
-  #searchBtn:hover{border-color:var(--acc); color:var(--acc)}
   #searchModal .modal-card{max-width:560px}
   #searchInp{width:100%; box-sizing:border-box; font-size:16px}
   .sres{border-top:1px solid var(--line); padding:8px 4px; cursor:pointer; font-size:14px}
@@ -145,10 +121,7 @@
   .sres .stab{float:right; font-size:11.5px; color:var(--mut); border:1px solid var(--line); border-radius:8px; padding:0 7px}
   .sres b{color:var(--acc)}
   /* Тема */
-  #themeBtn{position:fixed; left:16px; bottom:16px; z-index:40; background:var(--card2); border:1px solid var(--line); color:var(--mut); border-radius:50%; width:42px; height:42px; font-size:18px; cursor:pointer}
-  #themeBtn:hover{border-color:var(--acc); color:var(--acc)}
   body.light{--bg:#f2f3f5; --card:#ffffff; --card2:#eef0f3; --line:#d5d9e0; --txt:#23262b; --mut:#69707a}
-  body.light header{background:linear-gradient(160deg,#fdf3df,#ffffff 70%)}
   body.light .rf.on,body.light .pfb.on{background:#ffe9c0; color:#23262b; border-color:var(--acc)}
   body.light #toTop{background:#fff; color:#23262b; border-color:var(--acc)}
   /* Чеклист */
@@ -215,18 +188,6 @@ textarea.fbInp{min-height:110px;resize:vertical}
   .fbInp.sel{width:auto}
   /* ===== Mobile (телефон / APK) ===== */
   @media (max-width:720px){
-    header{padding:16px 12px 12px}
-    header h1{font-size:18.5px; line-height:1.3}
-    header p{font-size:12px; margin-top:6px}
-    nav{overflow:visible}
-    nav .wrap{padding:0 4px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none}
-    nav .wrap::-webkit-scrollbar{display:none}
-    nav button{padding:10px 11px; font-size:13px}
-    nav .tg-menu{min-width:190px}
-    nav .tg.open .tg-menu{position:fixed; top:44px; left:0; right:0; min-width:0; border-radius:0 0 14px 14px; box-shadow:0 14px 30px rgba(0,0,0,.45); padding:8px; max-height:70vh; overflow-y:auto}
-    nav .tg.open .tg-menu button{padding:13px 14px; font-size:14px}
-    nav .navfb{padding:6px 11px; font-size:12.5px}
-    nav #fontMinus,nav #fontPlus{padding:10px 8px; font-size:12px}
     .wrap{padding:0 10px}
     section.tab{padding:14px 0 70px}
     h2{font-size:17.5px} h3{font-size:15px}
@@ -253,92 +214,180 @@ textarea.fbInp{min-height:110px;resize:vertical}
     .evmeta{gap:6px}
     #toTop{right:10px; bottom:12px}
   }
+
+  /* ================= v1.9.0: редизайн «бункер» ================= */
+  :root{
+    --bg:#101412; --bg2:#161b18; --card:#1c221e; --card2:#252c27; --line:#323b35;
+    --txt:#e7e5dd; --mut:#98a199; --acc:#e8a33d; --acc-ink:#1d1406; --rust:#c8553a;
+    --ok:#6fb36f; --bad:#d9664f; --side:248px;
+    --disp:'Bahnschrift','DIN Alternate','Arial Narrow','Segoe UI',sans-serif;
+  }
+  body{display:block}
+  body.light{--bg:#e8ebe6; --bg2:#dfe3dc; --card:#f7f8f5; --card2:#eceee8; --line:#c9cfc6; --txt:#1f2420; --mut:#5d665e; --acc:#b86e0c; --acc-ink:#fff}
+  h2{font-family:var(--disp); font-stretch:condensed; font-weight:600; font-size:24px; letter-spacing:.2px; color:var(--txt); border-left:4px solid var(--acc); padding-left:10px}
+  h3{font-family:var(--disp); font-weight:600}
+  .card,.hero,.calc,.ev{border-radius:6px}
+  .kpi{border-radius:6px; text-align:left; border-top:3px solid var(--acc)}
+  .kpi b{font-family:var(--disp); font-stretch:condensed; font-size:30px; line-height:1.1}
+  :focus-visible{outline:2px solid var(--acc); outline-offset:2px}
+  .skip{position:absolute; left:-999px; top:8px; z-index:100; background:var(--acc); color:var(--acc-ink); padding:8px 12px; border-radius:4px}
+  .skip:focus{left:8px}
+
+  /* Плашки тиров — «штампы» */
+  .tier{font-family:var(--disp); font-stretch:condensed; font-size:14px; letter-spacing:.5px; min-width:38px; padding:2px 7px; border-radius:3px; border-width:2px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+  .t-S{background:#e8a33d; color:#1d1406; border-color:#e8a33d}
+  .t-Sm{background:#3a2d14; color:#f3c56f; border-color:#b8822a}
+  .t-N{background:#16323a; color:#7fd6e8; border:2px dashed #3d8fa3}
+  .t-X{background:transparent; color:var(--mut); border:2px dashed var(--line)}
+  body.light .t-Sm{background:#fbe8c4; color:#6b4300}
+  body.light .t-A{background:#ece4fb; color:#4b2a91}
+  body.light .t-B{background:#e1edfa; color:#1d4e80}
+  body.light .t-C{background:#eceee8; color:#4a524b}
+
+  /* Каркас: боковое меню + контент */
+  #sidenav{position:fixed; top:0; left:0; bottom:0; width:var(--side); background:var(--bg2); border-right:1px solid var(--line); overflow-y:auto; padding:0 10px 24px; z-index:45; scrollbar-width:thin}
+  #sidenav .brand{padding:20px 10px 16px; border-bottom:1px solid var(--line); margin-bottom:6px}
+  #sidenav .brand b{display:block; font-family:var(--disp); font-stretch:condensed; font-weight:700; font-size:34px; line-height:.95; letter-spacing:1px; color:var(--acc)}
+  #sidenav .brand span{display:block; color:var(--mut); font-size:13px; margin-top:4px}
+  .ngroup{padding:8px 0; border-bottom:1px solid var(--line)}
+  .ngroup p{font-family:var(--disp); font-size:12.5px; color:var(--mut); padding:4px 10px 2px; opacity:.85}
+  .ngroup.nfoot{border-bottom:none}
+  #sidenav button{display:block; width:100%; text-align:left; background:none; border:none; border-left:3px solid transparent; color:var(--txt); font:inherit; font-size:14.5px; padding:7px 10px; border-radius:0 4px 4px 0; cursor:pointer}
+  #sidenav button:hover{background:var(--card)}
+  #sidenav button.on{background:var(--card); border-left-color:var(--acc); color:var(--acc); font-weight:600}
+  #topbar{position:sticky; top:0; z-index:30; background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); margin-left:var(--side)}
+  .tb-in{max-width:1100px; margin:0 auto; padding:8px 16px; display:flex; align-items:center; gap:8px}
+  #topTitle{font-family:var(--disp); font-stretch:condensed; font-size:19px; font-weight:600}
+  .tbsp{flex:1}
+  .tbtn{background:var(--card); border:1px solid var(--line); color:var(--txt); border-radius:4px; padding:6px 11px; font:inherit; font-size:13.5px; cursor:pointer; position:static; width:auto; height:auto; margin:0}
+  .tbtn:hover{border-color:var(--acc); color:var(--acc)}
+  #themeBtn{position:static; width:auto; height:auto; border-radius:4px}
+  #main, footer{margin-left:var(--side)}
+  #main.wrap{max-width:none; padding:0 max(16px,calc((100vw - var(--side) - 1100px)/2))}
+  footer .wrap{max-width:1100px}
+  #tabbar, .mob, #navShade{display:none}
+
+  /* Тиры по режимам в карточке */
+  .modes{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:12px 0 6px}
+  .mode{background:var(--card2); border:1px solid var(--line); border-radius:4px; padding:6px 8px; display:flex; align-items:center; gap:8px; font-size:13px}
+  .mode>span:first-child{flex:1; color:var(--mut)}
+  .mode .tier{flex:0 0 auto}
+  .modal-card .top{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-right:28px}
+  .modal-card .nm{font-family:var(--disp); font-weight:600; font-size:20px}
+  .modal-card .note{font-size:14px; color:var(--txt); margin-top:8px}
+  .mode small{color:var(--mut); font-size:11px}
+  .mode-gen .tier{opacity:.55}
+  .hero.pick{border-color:var(--acc)}
+  .card>h3:first-child,.calc>h3:first-child,.ev>h3:first-child{margin-top:0}
+  #beastForSquad h3{margin-top:18px}
+  .tip.now .code{font-size:12.5px; margin:0 2px}
+  /* Коды */
+  .codecard{padding:10px 14px; display:flex; flex-wrap:wrap; align-items:center; gap:8px}
+  button.code{cursor:pointer; font-size:14px}
+  button.code:hover{border-color:var(--acc)}
+  button.code.copied::after{content:' ✓ скопирован'; color:var(--ok); font-family:'Segoe UI',sans-serif}
+  .due{font-size:12px; color:var(--mut); border:1px solid var(--line); border-radius:3px; padding:0 6px}
+  .due.soon{color:var(--acc-ink); background:var(--acc); border-color:var(--acc)}
+  .ev.dated{border-left:4px solid var(--acc)}
+  .ev .evst.live{color:var(--ok)} .ev .evst.next{color:var(--acc)}
+
+  @media (max-width:900px){
+    #sidenav{transform:translateX(-105%); transition:transform .2s ease; box-shadow:8px 0 30px rgba(0,0,0,.45); width:min(84vw,300px)}
+    body.nav-open #sidenav{transform:none}
+    body.nav-open #navShade{display:block; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:44}
+    #topbar,#main,footer{margin-left:0}
+    #main.wrap{padding:0 12px}
+    .mob{display:inline-block}
+    .tbl{display:none}
+    #tabbar{display:flex; position:fixed; left:0; right:0; bottom:0; z-index:42; background:var(--bg2); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom,0)}
+    #tabbar button{flex:1; background:none; border:none; color:var(--mut); font:inherit; font-size:11px; padding:6px 2px 7px; display:flex; flex-direction:column; align-items:center; gap:1px; border-top:2px solid transparent}
+    #tabbar button i{font-style:normal; font-size:18px}
+    #tabbar button.on{color:var(--acc); border-top-color:var(--acc)}
+    body{padding-bottom:62px}
+    #toTop{bottom:74px} #updBanner{bottom:58px} #ddToast{bottom:80px}
+    .modes{grid-template-columns:1fr}
+    #topTitle{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; font-size:17px}
+    .tb-in{padding:6px 10px; gap:6px}
+    .tbtn{padding:6px 9px}
+    #tab-home>.grid.g3:first-child{grid-template-columns:1fr 1fr}
+    .kpi{padding:10px 12px} .kpi b{font-size:24px}
+  }
+  @media (prefers-reduced-motion:reduce){ #sidenav{transition:none} }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="wrap">
-    <h1>DOOMSDAY: <em>ПОСЛЕДНИЕ ВЫЖИВШИЕ</em> — справочник выжившего</h1>
-    <p>Неофициальный фан-справочник: тир-лист героев, скиллы, связки, таланты, гайды и калькуляторы. Работает офлайн — просто откройте этот файл. Данные собраны из гайдов и клиентных вики за декабрь 2026 года.</p>
+<a class="skip" href="#main">К содержимому</a>
+<nav id="sidenav" aria-label="Разделы">
+  <div class="brand"><b>DOOMSDAY</b><span>справочник выжившего</span></div>
+  <div class="ngroup"><button data-t="home" class="on">Главная</button></div>
+  <div class="ngroup"><p>Герои</p>
+    <button data-t="heroes">Список и тиры</button>
+    <button data-t="pairs">Связки</button>
+    <button data-t="compare">Сравнение</button>
+    <button data-t="talents">Таланты</button>
   </div>
-</header>
-
+  <div class="ngroup"><p>Бой и развитие</p>
+    <button data-t="beasts">Звери</button>
+    <button data-t="bear">Антпед и рейды</button>
+    <button data-t="mech">Механики</button>
+    <button data-t="calc">Калькуляторы</button>
+  </div>
+  <div class="ngroup"><p>Сейчас в игре</p>
+    <button data-t="events">Ивенты</button>
+    <button data-t="codes">Коды</button>
+    <button data-t="checklist">Чеклист дня</button>
+    <button data-t="planner">Напоминания</button>
+  </div>
+  <div class="ngroup"><p>Моё</p>
+    <button data-t="myheroes">Мои герои</button>
+    <button data-t="squad">Моя пачка</button>
+    <button data-t="diary">Дневник рейдов</button>
+    <button data-t="quiz">Викторина</button>
+  </div>
+  <div class="ngroup"><p>Сообщество</p>
+    <button data-t="alliance">Состав альянса</button>
+    <button data-t="guides">Гайды</button>
+    <button data-t="community">Сообщества</button>
+    <button data-t="files">Файлообменник</button>
+    <button data-t="faq">Вопросы и ответы</button>
+  </div>
+  <div class="ngroup nfoot">
+    <button data-t="aichat">AI-помощник</button>
+    <button data-t="feedback">Обратная связь</button>
+  </div>
+</nav>
+<div id="navShade"></div>
+<nav id="tabbar" aria-label="Быстрые разделы">
+  <button data-t="home" class="on"><i>🏠</i>Главная</button>
+  <button data-t="heroes"><i>🦸</i>Герои</button>
+  <button data-t="events"><i>📅</i>Ивенты</button>
+  <button data-t="squad"><i>⭐</i>Пачка</button>
+  <button id="menuBtn" type="button"><i>☰</i>Меню</button>
+</nav>
 <div id="ddToast"></div>
 <div id="findBar"><div class="frow"><input id="findInp" class="fbInp" style="width:260px;margin:0" placeholder="Найти на этой странице… (Enter — дальше)"><button id="findClose" class="fbchip">✕</button></div></div>
+<div id="topbar"><div class="tb-in">
+  <button id="menuBtn2" class="tbtn mob" type="button" aria-label="Меню">☰</button>
+  <span id="topTitle">Главная</span>
+  <span class="tbsp"></span>
+  <button id="searchBtn" class="tbtn" title="Поиск по справочнику (Ctrl+K)">🔍<span class="tbl"> Поиск</span></button>
+  <button id="fontMinus" class="tbtn" title="Меньше шрифт">A−</button>
+  <button id="fontPlus" class="tbtn" title="Больше шрифт">A+</button>
+  <button id="themeBtn" class="tbtn" title="Светлая/тёмная тема">☀️</button>
+</div></div>
 
-<nav><div class="wrap">
-  <button data-t="home" class="on">🏠 Главная</button>
-  <div class="tg">
-    <button class="tg-btn">🦸 Герои <span class="caret">▾</span></button>
-    <div class="tg-menu">
-      <button data-t="heroes">Список героев</button>
-      <button data-t="pairs">Связки героев</button>
-      <button data-t="talents">Таланты</button>
-    </div>
-  </div>
-  <div class="tg">
-    <button class="tg-btn">⚔️ Игра <span class="caret">▾</span></button>
-    <div class="tg-menu">
-      <button data-t="beasts">Звери</button>
-      <button data-t="bear">Рейды</button>
-      <button data-t="events">Ивенты</button>
-      <button data-t="mech">Механики</button>
-    </div>
-  </div>
-  <div class="tg">
-    <button class="tg-btn">🛠️ Инструменты <span class="caret">▾</span></button>
-    <div class="tg-menu">
-      <button data-t="calc">Калькуляторы</button>
-      <button data-t="checklist">Чеклист дня</button>
-      <button data-t="codes">Коды</button>
-      <button data-t="files">Файлообменник</button>
-    </div>
-  </div>
-  <div class="tg">
-    <button class="tg-btn">📖 Ещё <span class="caret">▾</span></button>
-    <div class="tg-menu">
-      <button data-t="guides">Гайды</button>
-      <button data-t="community">Сообщества</button>
-      <button data-t="faq">FAQ</button>
-    </div>
-  </div>
-  <div class="tg">
-    <button class="tg-btn">⭐ Моё <span class="caret">▾</span></button>
-    <div class="tg-menu">
-      <button data-t="myheroes">Трекер героев</button>
-      <button data-t="squad">Моя пачка</button>
-      <button data-t="compare">Сравнение героев</button>
-      <button data-t="diary">Дневник рейдов</button>
-      <button data-t="quiz">Викторина</button>
-      <button data-t="planner">Напоминания</button>
-    </div>
-  </div>
-  <div class="tg">
-    <button class="tg-btn">🎖️ Альянс <span class="caret">▾</span></button>
-    <div class="tg-menu">
-      <button data-t="alliance">Состав альянса</button>
-    </div>
-  </div>
-  <button data-t="aichat">🤖 AI-помощник</button>
-  <span class="navsp"></span>
-  <button data-t="feedback" class="navfb">💬 Обратная связь</button>
-  <button id="fontMinus" title="Меньше шрифт">A−</button>
-  <button id="fontPlus" title="Больше шрифт">A+</button>
-  <button id="searchBtn" title="Ctrl+K">🔍</button>
-</div></nav>
-
-<div class="wrap">
+<div class="wrap" id="main">
 
 <!-- ================= ГЛАВНАЯ ================= -->
 <section class="tab on" id="tab-home">
   <div class="grid g3">
-    <div class="kpi"><b>89</b><span>героев: 84 из клиентной базы (с коллаборациями) + 5 из гайдов</span></div>
+    <div class="kpi"><b id="kHeroes">88</b><span>героев с тирами и скиллами</span></div>
     <div class="kpi"><b>Т1–Т6</b><span>тиры войск, 4 ветки</span></div>
     <div class="kpi"><b>11</b><span>калькуляторов</span></div>
-    <div class="kpi"><b>6</b><span>активных кодов (+ архив 46)</span></div>
+    <div class="kpi"><b id="kCodes">—</b><span id="kCodesArc">активных кодов</span></div>
   </div>
-  <div class="tip">📌 <b>Сейчас в игре (декабрь 2026):</b> коллаборация <b>Dune: Part Three</b> (код DLSDUNE3; коллаборация добавляет скины и ивенты, без играбельных героев), активные коды DLSWORLDRECORD, FIELDOFPASSION, dlszombie, THX2ALL2026WCS — полный список во вкладке «Коды».</div>
+  <div class="tip now">📌 <b>Сейчас в игре:</b> <span id="nowInGame">загружаю…</span></div>
   <h2>С чего начать</h2>
   <div class="grid g2">
     <div class="card"><h3>Новичок (первые дни)</h3>
@@ -356,13 +405,14 @@ textarea.fbInp{min-height:110px;resize:vertical}
 <!-- ================= ГЕРОИ ================= -->
 <section class="tab" id="tab-heroes">
   <h2>Тир-лист героев <span class="mut sm">(декабрь 2026, сводка pocketgamer + allclash + packsify + ldshop)</span></h2>
-  <p class="sm mut">Лидер марша даёт 100% вместимости отряда, помощник — 50%. Таланты применяются только от лидера. «≈» — источники расходятся. В скобках — оригинальное имя для поиска в чужих гайдах. Ростер сверен с клиентной базой игры (81 играбельный герой + коллаборации): ветки исправлены по тегам и скиллам клиента, «≈» у ветки — определено по классу героя. Кон «Пуля Смерти» отсутствует в клиентной базе и убран из списка. Нажмите на карточку героя — откроется полное описание скиллов.</p>
+  <p class="sm mut">Лидер марша даёт 100% вместимости отряда, помощник — 50%. Таланты применяются только от лидера. «≈» — источники расходятся. В скобках — оригинальное имя для поиска в чужих гайдах. Ростер сверен с клиентской базой игры (81 играбельный герой + коллаборации): ветки исправлены по тегам и скиллам клиента, «≈» у ветки — определено по классу героя. Кон «Пуля Смерти» отсутствует в клиентской базе и убран из списка. Нажмите на карточку героя — откроется полное описание скиллов.</p>
   <div class="filters">
     <input id="hq" type="text" placeholder="Поиск: имя, оригинал, титул…" style="flex:1;min-width:160px">
     <button class="fb on" data-b="Все">Все</button>
     <button class="fb" data-b="Пехота">Пехота</button>
     <button class="fb" data-b="Райдеры">Райдеры</button>
     <button class="fb" data-b="Стрелки">Стрелки</button>
+    <select id="hmode" title="Тир в выбранном режиме"><option value="">Общий тир</option><option value="f">Поле</option><option value="r">Сбор</option><option value="g">Гарнизон</option></select>
     <select id="htier"><option value="">Все тиры</option><option>S</option><option>S-</option><option>A</option><option>B</option><option>C</option><option>D</option><option>F</option><option>NEW</option><option>—</option></select>
     <label class="sm" style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="favOnly"> ★ Избранные</label>
   </div>
@@ -418,6 +468,7 @@ textarea.fbInp{min-height:110px;resize:vertical}
 
 <!-- ================= ЗВЕРИ ================= -->
 <section class="tab" id="tab-beasts">
+  <div id="beastForSquad"></div>
   <h2>Звери: механика за 30 секунд</h2>
   <div class="tip">📌 Звери дерутся <b>отдельным слоем</b>, независимо от героев и войск: ваш <b>лидер-зверь + помощник</b> сначала бьют зверей врага, а излишек урона переходит по войскам. Помощник <b>не атакует сам</b> — его атака усиливает скилл лидера (с затуханием), а чипы помощника <b>наследуются</b> лидером. Наследование качается исследованиями «Боевая поддержка I–V» до 70% (V требует штаб 25); сам помощник открывается со штаба 17 через Центр развития зверей. В ралли и гарнизоне HP зверя растёт от размера войск — защитный зверь особенно силён при большой армии.</div>
 
@@ -682,6 +733,15 @@ textarea.fbInp{min-height:110px;resize:vertical}
 
 <!-- ================= МЕХАНИКИ ================= -->
 <section class="tab" id="tab-mech">
+  <h2>Новое в обновлении 13 ноября 2026</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Автолечение в госпитале</h3>
+      <p class="sm">Госпиталь сам лечит раненых, расходуя ресурсы и <b>ускорения</b>. Удобно во время войны, но без присмотра оно тратит ускорения лечения, которые вы копили под «Верховного командующего».</p>
+      <p class="sm mut">Совет: включайте на время КВК и альянсовых войн, выключайте перед марафонами очков. Точные настройки проверьте в игре — функция новая ≈.</p></div>
+    <div class="card"><h3>Отряд поручений альянса</h3>
+      <p class="sm">Новая функция альянса в режиме предпросмотра, открывается в настройках альянса. Механика ещё может меняться — следите за анонсами.</p>
+      <p class="sm mut">Также: улучшено быстрое обучение в казармах; «Экстремальное противостояние» временно отключено на время нового ивента «Завоевание Ржавых пустошей».</p></div>
+  </div>
   <h2>Войска и контр-пик</h2>
   <div class="card">
     <p>Замкнутый треугольник: <b>Пехота ▸ Райдеры ▸ Стрелки ▸ Пехота</b>. Пехота — танк/баланс, райдеры — скорость, стрелки — максимальный урон при минимальной живучести. <b>Транспорт (охотники)</b> слаб против всех боевых веток — только сбор ресурсов (самый большой груз).</p>
@@ -1143,7 +1203,7 @@ textarea.fbInp{min-height:110px;resize:vertical}
 
 <section class="tab" id="tab-myheroes">
   <h2>⭐ Трекер героев</h2>
-  <p class="sm mut">Отмечайте, кого качаете и на каком шаге пробуждения (0–16). Приложение посчитает оставшиеся осколки и подскажет порядок скилов и незакрытые связки.</p>
+  <p class="sm mut">Отмечайте, кого качаете и на каком шаге пробуждения (0–16). Приложение посчитает оставшиеся осколки и подскажет порядок скиллов и незакрытые связки.</p>
   <div class="card">
     <div class="frow">
       <select id="mhSel" class="fbInp sel" style="max-width:320px;margin:0"></select>
@@ -1166,7 +1226,7 @@ textarea.fbInp{min-height:110px;resize:vertical}
 
 <section class="tab" id="tab-compare">
   <h2>⚖️ Сравнение героев</h2>
-  <p class="sm mut">Два-три героя бок о бок: ветка, тир, скилы, пробуждение и связки.</p>
+  <p class="sm mut">Два-три героя бок о бок: ветка, тир, скиллы, пробуждение и связки.</p>
   <div class="card">
     <div class="frow" id="cmpPicks"></div>
     <div id="cmpOut" style="margin-top:10px;overflow-x:auto"></div>
@@ -1287,7 +1347,6 @@ textarea.fbInp{min-height:110px;resize:vertical}
   <div id="searchRes" style="margin-top:10px"></div>
 </div></div>
 <button id="toTop" title="Наверх">↑</button>
-<button id="themeBtn" title="Светлая/тёмная тема">☀️</button>
 <script src="heroes-data.js"></script>
 <script src="app.js"></script>
   <script src="features.js"></script>

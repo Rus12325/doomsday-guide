@@ -5,10 +5,19 @@
 const FKEYS={mh:'ddMyHeroes',sq:'ddSquad',di:'ddDiary',al:'ddAlliance',pl:'ddPlan',qz:'ddQuizBest',fs:'ddFont'};
 function fLoad(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
 function fSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+/* Имя из связок может быть коротким («Тандер», «Виктор») — ищем точное, затем по первому слову */
+function hByN(n){return HERO_DATA.find(function(x){return x.n===n;})||HERO_DATA.find(function(x){return x.n.split(' ')[0]===n;});}
+function hIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
+/* v1.8.1: дубль Тандера Питерсона (9006) слит в клиентский id 1081 — переносим сохранённые данные */
+(function(){try{
+  const mh=JSON.parse(localStorage.getItem('ddMyHeroes')||'null');
+  if(mh&&mh['9006']!=null){if(mh['1081']==null)mh['1081']=mh['9006'];delete mh['9006'];localStorage.setItem('ddMyHeroes',JSON.stringify(mh));}
+  ['ddSquad','dls_favs_v2'].forEach(function(k){const s=localStorage.getItem(k);if(s&&/\b9006\b/.test(s))localStorage.setItem(k,s.replace(/\b9006\b/g,'1081'));});
+}catch(e){}})();
 function F$(id){return document.getElementById(id);}
 function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.8.0';}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.0';}
 
 /* ---- тосты ---- */
 let ddToastTimer=null;
@@ -183,21 +192,22 @@ function mhAdvice(){
   const ids=Object.keys(myH);
   if(!ids.length)return;
   const tips=[];
-  // что качать первым (порядок скилов)
+  // что качать первым (порядок скиллов)
   ids.forEach(function(id){
     const h=HERO_DATA.find(function(x){return x.id===+id;});
-    if(h&&h.pr&&myH[id]<16)tips.push('<b>'+fEsc(h.n)+'</b>: порядок скилов <b>'+fEsc(h.pr)+'</b>'+(h.ep?' (после пробуждения: эпик-скил '+fEsc(h.ep)+')':''));
+    if(h&&h.pr&&myH[id]<16)tips.push('<b>'+fEsc(h.n)+'</b>: порядок скиллов <b>'+fEsc(h.pr)+'</b>'+(h.ep&&h.ep!=='—'?' («'+fEsc(h.ep)+'»)':''));
   });
-  if(tips.length)out.appendChild(Object.assign(fEl('div','fbprev','⚡ Порядок прокачки:\n'+tips.join('\n')),{innerHTML:'<b>⚡ Порядок прокачки скилов:</b><br>'+tips.join('<br>')}));
+  if(tips.length)out.appendChild(Object.assign(fEl('div','fbprev','⚡ Порядок прокачки:\n'+tips.join('\n')),{innerHTML:'<b>⚡ Порядок прокачки скиллов:</b><br>'+tips.join('<br>')}));
   // незакрытые связки
   if(typeof PAIRS!=='undefined'){
     const miss=[];
     PAIRS.forEach(function(p){
-      const hasL=ids.some(function(id){const h=HERO_DATA.find(function(x){return x.id===+id;});return h&&(h.n===p.l||h.n===p.a);});
+      const hasL=ids.some(function(id){const h=HERO_DATA.find(function(x){return x.id===+id;});return hIs(h,p.l)||hIs(h,p.a);});
       if(!hasL)return;
-      const inSquad=ids.some(function(id){const h=HERO_DATA.find(function(x){return x.id===+id;});return h&&(h.n===p.l||h.n===p.a);});
-      const other=(HERO_DATA.find(function(x){return x.n===p.l;})&&myH[HERO_DATA.find(function(x){return x.n===p.l;}).id]!=null)?p.a:p.l;
-      const partner=HERO_DATA.find(function(x){return x.n===other;});
+      const inSquad=ids.some(function(id){const h=HERO_DATA.find(function(x){return x.id===+id;});return hIs(h,p.l)||hIs(h,p.a);});
+      const hl=hByN(p.l);
+      const other=(hl&&myH[hl.id]!=null)?p.a:p.l;
+      const partner=hByN(other);
       if(partner&&myH[partner.id]==null)miss.push('<b>'+fEsc(other)+'</b> — партнёр для вашей связки ('+fEsc(p.w)+')');
     });
     if(miss.length)out.appendChild(Object.assign(fEl('div','fbprev'),{innerHTML:'<b>🔗 Незакрытые связки:</b><br>'+miss.slice(0,6).join('<br>')}));
@@ -217,7 +227,7 @@ function mhInit(){
 
 /* ================= МОЯ ПАЧКА ================= */
 let squad=fLoad(FKEYS.sq,['','','','','']);
-function sqSave(){fSave(FKEYS.sq,squad);}
+function sqSave(){fSave(FKEYS.sq,squad);try{beastForSquad();}catch(e){}}
 function sqAnalyze(ids){
   const hs=ids.map(function(id){return HERO_DATA.find(function(x){return x.id===id;});}).filter(Boolean);
   if(hs.length<2)return '<p class="sm mut">Выберите хотя бы двух героев — и я разберу пачку: состав по веткам, роли, синергию и чего не хватает.</p>';
@@ -277,8 +287,8 @@ function cmpRender(){
   row('Тир / редкость',function(h){return fEsc(h.tier)+' / '+fEsc(h.rar||'—');});
   row('Роль',function(h){return fEsc(h.role||'—');});
   row('Заметка',function(h){return fEsc(h.note||'—');});
-  row('Порядок скилов',function(h){return h.pr?'<b>'+fEsc(h.pr)+'</b>':'—';});
-  row('Пробуждение',function(h){return fEsc(h.ep||'—');});
+  row('Порядок скиллов',function(h){return h.pr?'<b>'+fEsc(h.pr)+'</b>':'—';});
+  row('Прозвище в игре',function(h){return fEsc(h.ep||'—');});
   row('Скилы',function(h){return (h.sk||[]).map(function(s,i){return '<b>'+(i+1)+'. '+fEsc(s[0])+'</b> — '+fEsc(s[1]);}).join('<br>')||'—';});
   if(typeof PAIRS!=='undefined')row('Связки',function(h){
     const ps=PAIRS.filter(function(p){return p.l===h.n||p.a===h.n;});
@@ -363,7 +373,7 @@ function qzMake(count){
       const p=PAIRS[Math.floor(Math.random()*PAIRS.length)];
       const lead=Math.random()<.5?p.l:p.a;
       const partner=lead===p.l?p.a:p.l;
-      const wrong=qzPick(HERO_DATA.filter(function(h){return h.n!==partner&&h.n!==lead;}).map(function(h){return h.n;}),3);
+      const wrong=qzPick(HERO_DATA.filter(function(h){return !hIs(h,partner)&&!hIs(h,lead);}).map(function(h){return h.n;}),3);
       qs.push({q:'Кто классический партнёр для '+lead+' в связках?',opts:qzShuffle([partner].concat(wrong)),a:partner,why:p.why||lead+' + '+partner+' — '+p.w});
     }else if(type===3&&typeof BEAST_PAIRS!=='undefined'&&BEAST_PAIRS.length){
       const p=BEAST_PAIRS[Math.floor(Math.random()*BEAST_PAIRS.length)];
@@ -739,3 +749,33 @@ function filesInit(){
   F$('filesQ').addEventListener('input',function(){filesRenderList(filesItems);});
   filesLoad('files',false);
 }
+
+
+/* ================= v1.9.0: звери под мою пачку ================= */
+/* Считаем ветки и роли героев из «Моей пачки» и ранжируем связки зверей из BEAST_PAIRS по их назначению (поле r). */
+function beastForSquad(){
+  const el=F$('beastForSquad');if(!el||typeof BEAST_PAIRS==='undefined')return;
+  const hs=(squad||[]).map(function(id){return HERO_DATA.find(function(x){return x.id===+id;});}).filter(Boolean);
+  if(!hs.length){
+    el.innerHTML='<div class="tip">Соберите героев во вкладке «Моя пачка» — здесь появится подбор зверей под ваш состав. <button class="fbchip" data-go="squad">Собрать пачку</button></div>';
+    return;
+  }
+  const br={},tg={};
+  hs.forEach(function(h){br[h.b]=(br[h.b]||0)+1;(h.tg||[]).forEach(function(k){tg[k]=(tg[k]||0)+1;});});
+  const main=Object.keys(br).sort(function(a,b){return br[b]-br[a];})[0];
+  const why=[];
+  const scored=BEAST_PAIRS.map(function(p){
+    const r=p.r.toLowerCase();let s=0;const rs=[];
+    if(r.indexOf('райдер')>=0&&br['Райдеры']){s+=br['Райдеры']*2;rs.push('райдеров в пачке: '+br['Райдеры']);}
+    if(r.indexOf('стрелк')>=0&&br['Стрелки']){s+=br['Стрелки']*2;rs.push('стрелков в пачке: '+br['Стрелки']);}
+    if(r.indexOf('гарнизон')>=0&&tg.garrison){s+=tg.garrison*2;rs.push('гарнизонных героев: '+tg.garrison);}
+    if(r.indexOf('ралли')>=0&&tg.rally){s+=tg.rally*2;rs.push('героев для сборов: '+tg.rally);}
+    if(r.indexOf('поле')>=0){s+=1;if(!rs.length)rs.push('универсальная полевая связка');}
+    return {p:p,s:s,rs:rs};
+  }).sort(function(a,b){return b.s-a.s;}).slice(0,3);
+  el.innerHTML='<h3>Под вашу пачку</h3><p class="sm mut">В пачке '+hs.length+' '+(hs.length===1?'герой':hs.length<5?'героя':'героев')+', больше всего — '+fEsc(main).toLowerCase()+'. Подбор по назначению связок; финальный выбор зависит от ваших звёзд и чипов.</p>'+
+    '<div class="grid g3">'+scored.map(function(x,i){return '<div class="hero'+(i===0?' pick':'')+'"><div class="top"><span class="nm">'+fEsc(x.p.l)+' + '+fEsc(x.p.s)+'</span><span class="br">'+fEsc(x.p.r)+'</span></div><div class="meta">'+fEsc(x.rs.join('; '))+'</div><div class="note">'+fEsc(x.p.why)+'</div></div>';}).join('')+'</div>';
+}
+document.addEventListener('click',function(e){const g=e.target.closest('[data-go]');if(g&&typeof goTab==='function')goTab(g.dataset.go);});
+document.querySelectorAll('nav button[data-t="beasts"]').forEach(function(b){b.addEventListener('click',beastForSquad);});
+try{beastForSquad();}catch(e){}
