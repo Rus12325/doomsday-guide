@@ -61,3 +61,15 @@ python -m PyInstaller --noconfirm --onefile --windowed --name DoomsdayGuide --ad
 ## Поля данных героя
 
 `vf` — дата последней сверки с источниками, `sr` — необязательный массив русских названий скиллов (параллелен `sk`; в карточке покажется «Название (English)»), `tm` — тир по режимам, `src` — оценки источников.
+
+## Сборщик данных Doomsday Collector
+
+Отдельная программа для сбора данных о героях прямо из игры (через скриншоты и OCR):
+
+1. Скачай `DoomsdayCollector.exe` из [Releases](https://github.com/Rus12325/doomsday-guide/releases).
+2. Запусти игру на ПК или в эмуляторе, в сборщике нажми `W` и выбери окно игры.
+3. Открой в игре карточку героя и жми `C` (или `F9`) — скриншот распознаётся, черновик карточки появится в папке `drafts`.
+4. Поправь черновик в Блокноте, если OCR ошибся, затем `E` — получишь `doomsday-heroes.json` и готовые строки для вставки в `heroes-data.js`.
+
+При первом запуске программа предложит один раз скачать и тихо установить Tesseract OCR (~65 МБ).
+Сборка из исходников: `python -m PyInstaller --onefile --console --name DoomsdayCollector --add-data "collector/tessdata;tessdata" collector/dls_collector.py`
