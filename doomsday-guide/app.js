@@ -253,7 +253,7 @@ function heroModesHtml(h){
   const cells=['f','r','g'].map(m=>{const v=h.tm&&h.tm[m];
     return '<div class="mode'+(v?'':' mode-gen')+'"><span>'+MODE_RU[m]+'</span>'+tierBadge(v||h.tier)+(v?'':'<small>общий</small>')+'</div>';}).join('');
   const src=h.src?Object.keys(h.src).map(k=>'<span class="chip">'+(SRC_RU[k]||k)+': <b>'+h.src[k]+'</b></span>').join(''):'';
-  return '<div class="modes">'+cells+'</div>'+(src?'<div class="chips"><span class="mut sm">Оценки источников:</span> '+src+'</div>':'');
+  return '<div class="modes">'+cells+'</div>'+(src?'<div class="chips"><span class="mut sm">Оценки источников:</span> '+src+'</div>':'')+'<p class="sm mut" style="margin:4px 0 0">Буквы — тир: S топ · A сильно · B хорошо · C нишево · D/F слабо · S- почти S. Полная расшифровка — в FAQ.</p>';
 }
 function openHero(id){
   const h=HEROES.find(x=>x.id===id);if(!h)return;
@@ -769,7 +769,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.9.1';
+const APP_VERSION_FALLBACK='1.9.2';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';

@@ -17,7 +17,7 @@ function hIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
 function F$(id){return document.getElementById(id);}
 function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.1';}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.2';}
 
 /* ---- тосты ---- */
 let ddToastTimer=null;
@@ -563,7 +563,7 @@ Object.assign(TABS_TITLES,{myheroes:'Мои герои',squad:'Моя пачка
 ['викторина','знаток','тест знаний','квиз'].forEach(function(k){SEARCH_INDEX.push({t:'Викторина',tab:'quiz',key:k});});
 ['напоминания','будильник','планировщик ивентов','напомнить'].forEach(function(k){SEARCH_INDEX.push({t:'Напоминания',tab:'planner',key:k});});
 ['альянс','участники альянса','состав альянса','дни рождения','гарнизон','осадник'].forEach(function(k){SEARCH_INDEX.push({t:'Альянс',tab:'alliance',key:k});});
-['faq','частые вопросы','помощь','проблемы'].forEach(function(k){SEARCH_INDEX.push({t:'FAQ',tab:'faq',key:k});});
+['faq','частые вопросы','помощь','проблемы','тир','буквы','сокращения','что значит s'].forEach(function(k){SEARCH_INDEX.push({t:'FAQ',tab:'faq',key:k});});
 ['файлообменник','файлы','скачать','загрузки'].forEach(function(k){SEARCH_INDEX.push({t:'Файлообменник',tab:'files',key:k});});
 
 (function(){
