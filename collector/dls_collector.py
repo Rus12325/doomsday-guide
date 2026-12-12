@@ -33,6 +33,8 @@ os.makedirs(DRAFTS, exist_ok=True)
 
 user32 = ctypes.windll.user32
 VK_F9 = 0x78
+VK_F10 = 0x79
+PLAN_FILE = os.path.join(APP_DIR, 'autopilot.json')
 
 BRANCHES = [('пехот', 'Пехота'), ('стрелк', 'Стрелки'), ('райдер', 'Райдеры'), ('кавалер', 'Райдеры')]
 TIERS = ['S-', 'S', 'A', 'B', 'C', 'D', 'F']
@@ -250,6 +252,117 @@ def f9_pressed():
     return bool(user32.GetAsyncKeyState(VK_F9) & 0x8000)
 
 
+def f10_pressed():
+    return bool(user32.GetAsyncKeyState(VK_F10) & 0x8000)
+
+
+def wait_f10_point(hwnd, hint):
+    """Ждёт F10 и возвращает координаты мыши относительно окна игры."""
+    import ctypes.wintypes as wt
+    print(hint)
+    print('  наведи мышь и нажми F10...')
+    pt = wt.POINT()
+    while True:
+        if f10_pressed():
+            user32.GetCursorPos(ctypes.byref(pt))
+            break
+        time.sleep(0.05)
+    if hwnd:
+        r = window_rect(hwnd)
+        x, y = pt.x - r['left'], pt.y - r['top']
+    else:
+        x, y = pt.x, pt.y
+    print('  точка: %d, %d' % (x, y))
+    return [x, y]
+
+
+def click_at(hwnd, xy):
+    """Клик по координатам относительно окна."""
+    import ctypes.wintypes as wt
+    if hwnd:
+        r = window_rect(hwnd)
+        ax, ay = r['left'] + xy[0], r['top'] + xy[1]
+    else:
+        ax, ay = xy
+    user32.SetCursorPos(int(ax), int(ay))
+    time.sleep(0.08)
+    user32.mouse_event(0x0002, 0, 0, 0, 0)  # LEFTDOWN
+    time.sleep(0.05)
+    user32.mouse_event(0x0004, 0, 0, 0, 0)  # LEFTUP
+
+
+def autopilot_setup(hwnd):
+    """Пошаговая настройка точек автопилота."""
+    print('--- Настройка автопилота (3 точки, для каждой наведи мышь и нажми F10) ---')
+    plan = {}
+    plan['hero'] = wait_f10_point(hwnd, '1/3: карточка ПЕРВОГО героя в списке')
+    plan['back'] = wait_f10_point(hwnd, '2/3: кнопка «назад» на карточке героя')
+    plan['next'] = wait_f10_point(hwnd, '3/3: СЛЕДУЮЩАЯ карточка героя (или место прокрутки списка; можно ту же точку, если список сам листается)')
+    try:
+        plan['count'] = int(input('Сколько героев собрать (Enter = 10): ').strip() or 10)
+    except ValueError:
+        plan['count'] = 10
+    try:
+        plan['delay'] = float(input('Пауза после клика, сек (Enter = 1.5): ').strip() or 1.5)
+    except ValueError:
+        plan['delay'] = 1.5
+    plan['scroll'] = input('Листать ли список между героями? (y/N): ').strip().lower() in ('y', 'yes', 'д')
+    try:
+        plan['wheel'] = int(input('Щелчков колёсика вниз после каждого героя (Enter = 0): ').strip() or 0)
+    except ValueError:
+        plan['wheel'] = 0
+    with open(PLAN_FILE, 'w', encoding='utf-8') as f:
+        json.dump(plan, f, ensure_ascii=False, indent=1)
+    print('План сохранён:', PLAN_FILE)
+    return plan
+
+
+def autopilot_run(hwnd, dry=False):
+    plan = {}
+    if os.path.exists(PLAN_FILE):
+        plan = json.load(open(PLAN_FILE, encoding='utf-8'))
+    if not plan.get('hero'):
+        print('План автопилота не настроен — жми A для настройки.')
+        return
+    n = int(plan.get('count', 10))
+    delay = float(plan.get('delay', 1.5))
+    print('--- Автопилот: %d героев, пауза %.1f с%s ---' % (n, delay, ' (ПРОБНЫЙ ЗАПУСК, без кликов)' if dry else ''))
+    for i in range(n):
+        print('[%d/%d] клик по герою' % (i + 1, n))
+        if not dry:
+            click_at(hwnd, plan['hero'])
+        time.sleep(delay)
+        p = capture(hwnd)
+        if p:
+            try:
+                draft_from_shot(p)
+            except Exception as e:
+                print('ошибка распознавания:', e)
+        print('клик «назад»')
+        if not dry:
+            click_at(hwnd, plan['back'])
+        time.sleep(delay)
+        if plan.get('scroll') and plan.get('next') and i < n - 1:
+            print('листаю список')
+            if not dry:
+                click_at(hwnd, plan['next'])
+            time.sleep(delay)
+            w = int(plan.get('wheel', 0))
+            if w:
+                import ctypes.wintypes as wt
+                if hwnd:
+                    r = window_rect(hwnd)
+                    user32.SetCursorPos(r['left'] + plan['next'][0], r['top'] + plan['next'][1])
+                else:
+                    user32.SetCursorPos(plan['next'][0], plan['next'][1])
+                time.sleep(0.2)
+                for _ in range(w):
+                    user32.mouse_event(0x0800, 0, 0, -120, 0)  # колесо вниз
+                    time.sleep(0.15)
+            time.sleep(delay)
+    print('Готово. Дальше: поправь черновики в папке drafts и нажми E для экспорта.')
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -262,7 +375,8 @@ def main():
     print('=' * 60)
     print('  W — выбрать окно игры      C — скриншот + распознавание + черновик')
     print('  F9 (в любом месте) — быстрый скриншот игры   O — распознать последний скриншот')
-    print('  E — экспорт всех черновиков   Q — выход')
+    print('  A — настроить автопилот (сам открывает героев)   R — запустить автопилот')
+    print('  T — пробный запуск автопилота (без кликов)      E — экспорт   Q — выход')
     print('F9 работает, пока это окно открыто. Игра держи развёрнутой.')
     while True:
         if f9_pressed():
@@ -295,6 +409,12 @@ def main():
                 print('скриншотов ещё нет')
         elif cmd == 'e':
             export()
+        elif cmd == 'a':
+            autopilot_setup(hwnd)
+        elif cmd == 'r':
+            autopilot_run(hwnd)
+        elif cmd == 't':
+            autopilot_run(hwnd, dry=True)
         elif cmd == '':
             pass
         else:
