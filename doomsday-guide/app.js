@@ -99,7 +99,7 @@ const TALENTS=[
 const CODES=[
  {c:'2026THANKSGIVING',u:'до 14.12.2026',e:'2026-12-14',s:'праздничный код ко Дню благодарения'},
  {c:'DLSWORLDRECORD',u:'до 31.12.2026',e:'2026-12-31',s:'пакет ускорений и ресурсов'},
- {c:'DLSDUNE3',u:'активен',e:'2026-12-16',s:'коллаборация Dune: Part Three — скины и ивенты (18.11–16.12.2026)'},
+ {c:'DLSDUNE3',u:'активен',s:'коллаборация Dune: Part Three — скины и ивенты (событие идёт до 17.02.2027)'},
  {c:'FIELDOFPASSION',u:'активен (декабрь 2026)',s:'ресурсы (BlueStacks, 1 декабря)'},
  {c:'THX2ALL2026WCS',u:'активен, без даты конца',s:'чемпионатный код; часть наград — только участникам WCS'},
  {c:'dlszombie',u:'активен',s:'регистр важен — только в нижнем регистре'},
@@ -231,6 +231,7 @@ $('hq').oninput=renderHeroes;
 $('htier').onchange=renderHeroes;
 if($('hmode'))$('hmode').onchange=renderHeroes;
 if($('favOnly'))$('favOnly').onchange=renderHeroes;
+renderHeroes(); /* первый показ списка: раньше он оставался пустым, пока не тронешь фильтр */
 document.querySelectorAll('.fb').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.fb').forEach(x=>x.classList.remove('on'));
   b.classList.add('on'); fb=b.dataset.b; renderHeroes();
@@ -258,7 +259,7 @@ function openHero(id){
   const h=HEROES.find(x=>x.id===id);if(!h)return;
   const pr=h.ord||h.pr||'';
   const sk=(h.sk||[]).map((s,i)=>{const p=pr.split('-').indexOf(String(i+1))+1;
-    return '<div class="sk"><b>'+(i+1)+'. '+s[0]+'</b>'+(p>0&&pr?' <span class="chip">качать '+p+'-м</span>':'')+'<p class="sm">'+s[1]+'</p></div>';}).join('');
+    return '<div class="sk"><b>'+(i+1)+'. '+((h.sr&&h.sr[i])?h.sr[i]+' <span class="mut sm">('+s[0]+')</span>':s[0])+'</b>'+(p>0&&pr?' <span class="chip">качать '+p+'-м</span>':'')+'<p class="sm">'+s[1]+'</p></div>';}).join('');
   const rt=(h.rt||[]).map(r=>'<span class="chip">'+r+'</span>').join('');
   $('heroModalCard').innerHTML=
     '<button class="mclose" id="mclose">✕</button>'+
@@ -269,7 +270,7 @@ function openHero(id){
     (h.ord?'<div class="meta">Порядок прокачки скиллов: '+h.ord+'</div>':'')+
     (!h.ord&&h.pr?'<div class="meta">Порядок прокачки скиллов: '+h.pr+' <span class="mut sm">(авто — оценка по описаниям скиллов)</span></div>':'')+
     (sk?'<h3 class="skh">Скиллы</h3>'+sk:'<p class="mut sm">Данных о скиллах в клиентской базе нет.</p>')+
-    '<p class="mut sm">Источник: клиентская база wiki.doomsday-platform.ru + тир-листы сообщества (декабрь 2026).</p>';
+    '<p class="mut sm">Источник: клиентская база wiki.doomsday-platform.ru + тир-листы сообщества (декабрь 2026).'+(h.vf?' Сверено: '+h.vf.split('-').reverse().join('.')+'.':' Дата сверки не указана.')+'</p>';
   $('heroModal').classList.add('on');
   document.body.style.overflow='hidden';
 }
@@ -768,7 +769,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.9.0';
+const APP_VERSION_FALLBACK='1.9.1';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
@@ -801,7 +802,7 @@ function showUpd(latest,notes,durl,page){
     const w=document.getElementById('updBarW');if(w)w.style.display='inline-flex';
     ins.disabled=true;ins.textContent='Скачиваю…';
     try{
-      const r=await window.pywebview.api.install_update(durl);
+      const r=await window.pywebview.api.install_update(durl,UPD.sha||'');
       if(r&&r.ok){b.innerHTML='<div class="updrow"><span class="updtitle">✅ Обновление установлено! Приложение сейчас перезапустится…</span></div>';}
       else{UPD.busy=false;alert('Не удалось установить: '+((r&&r.error)||'неизвестная ошибка'));ins.disabled=false;ins.textContent='⬇ Установить';}
     }catch(e){UPD.busy=false;alert('Ошибка: '+e);ins.disabled=false;ins.textContent='⬇ Установить';}
@@ -816,7 +817,7 @@ async function checkUpdates(manual){
   if(api){
     try{
       const r=await api.check_release(UPDATE_REPO);
-      if(r&&r.ok){latest=r.latest;notes=r.notes;durl=r.download_url;page=r.html_url;}
+      if(r&&r.ok){latest=r.latest;notes=r.notes;durl=r.download_url;page=r.html_url;UPD.sha=r.sha256||'';}
       else err=(r&&r.error)||'нет связи';
     }catch(e){err=String(e);}
   }else if(UPDATE_REPO){
@@ -934,7 +935,7 @@ const BAKED_EVENTS=[
  {n:'Биохимическое безумие (чипы)',when:'cycle',desc:'Главный источник легендарных чипов зверей. Лицензии переносятся после ивента, проходки — нет: тратите до конца. Зоны x2: Лаковая расщелина, Гнилой лес, Падальское болото, Стальные руины.',tags:['звери','чипы']},
  {n:'День благодарности / коллаборации',when:'cycle',desc:'Сезонные ивенты с бесплатными кодами и фрагментами — следите за вкладкой «Коды».',tags:['коды']}
 ];
-BAKED_EVENTS.unshift({n:'Коллаборация Dune: Part Three',when:'cycle',start:'2026-11-18T00:00:00Z',end:'2026-12-16T00:00:00Z',desc:'Испытания коллаборации дают эксклюзивные скины героев, транспорт и награды. Код DLSDUNE3 — во вкладке «Коды».',tags:['коллаборация','скины']});
+BAKED_EVENTS.unshift({n:'Коллаборация Dune: Part Three',when:'cycle',start:'2026-11-18T00:00:00Z',end:'2027-02-17T23:59:00Z',desc:'Две фазы: «Fight for the Future» до 17.01.2027 и «Spark of Dawn» с 18.01 до 17.02.2027. Скины героев Desert Wolf и Desert Rose, скин убежища Shai Hulud. Код DLSDUNE3 — во вкладке «Коды».',tags:['коллаборация','скины']});
 let EVENTS=BAKED_EVENTS.slice();
 let eventsFromBaked=true;
 function nextMonday(){

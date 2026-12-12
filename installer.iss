@@ -2,7 +2,7 @@
 ; Сборка: ISCC.exe installer.iss  (перед этим: pyinstaller --onedir ...)
 
 #define MyAppName "Doomsday Guide"
-#define MyAppVer "1.9.0"
+#define MyAppVer "1.9.1"
 #define MyAppExe "DoomsdayGuide.exe"
 
 [Setup]

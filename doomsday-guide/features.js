@@ -17,7 +17,7 @@ function hIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
 function F$(id){return document.getElementById(id);}
 function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.0';}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.1';}
 
 /* ---- тосты ---- */
 let ddToastTimer=null;
@@ -98,12 +98,16 @@ function alSummary(){
   alliance.forEach(function(m){cT[m.t]=(cT[m.t]||0)+1;cR[m.r]=(cR[m.r]||0)+1;if(!m.bd)noBd++;});
   const parts=['Пехота: <b>'+(cT['Пехота']||0)+'</b>','Стрелки: <b>'+(cT['Стрелки']||0)+'</b>','Райдеры: <b>'+(cT['Райдеры']||0)+'</b>','Гарнизон: <b>'+(cR['Гарнизон']||0)+'</b>','Осадник: <b>'+(cR['Осадник']||0)+'</b>'];
   let s='<p class="sm">Всего: <b>'+alliance.length+'</b>. '+parts.map(function(x){return '<span class="pill">'+x+'</span>';}).join('')+'</p>';
+  const ld=alliance.filter(function(m){return m.ld;});
+  s+='<p class="sm">Ведут сборы: <b>'+ld.length+'</b>'+(ld.length?' ('+ld.map(function(m){return fEsc(m.n);}).join(', ')+')':'')+'.</p>';
+  const miss=['Пехота','Стрелки','Райдеры'].filter(function(b){return alliance.length>=6&&!ld.some(function(m){return m.t===b;});});
+  if(miss.length&&alliance.length>=6)s+='<p class="sm mut">Нет лидера сборов в ветке: '+miss.join(', ')+' — подумайте, кого назначить.</p>';
   if(noBd)s+='<p class="sm mut">Без даты рождения: '+noBd+' — добавь, чтобы приходили напоминания.</p>';
   return s;
 }
 function alRender(){
   F$('alSummary').innerHTML=alliance.length?alSummary():'<p class="sm mut">Пока пусто. Добавь первого игрока.</p>';
-  const bd=F$('alBd');bd.innerHTML='';
+  const bd=F$('alBdList');bd.innerHTML='';
   const up=alUpcoming(new Date(),90);
   if(!up.length)bd.innerHTML='<p class="sm mut">Дней рождения в ближайшие 90 дней нет (или даты не заполнены).</p>';
   else up.forEach(function(u){
@@ -116,7 +120,7 @@ function alRender(){
   if(!alliance.length){list.innerHTML='<p class="sm mut">Список участников пуст.</p>';return;}
   alliance.slice().sort(function(a,b){return a.n.localeCompare(b.n,'ru');}).forEach(function(m){
     const r=fEl('div','itemrow');
-    r.innerHTML='<b>'+fEsc(m.n)+'</b><span class="ftag t2">'+fEsc(m.t)+'</span><span class="ftag t1">'+fEsc(m.r)+'</span><span class="mut sm">🎂 '+alBdShort(m.bd)+'</span>';
+    r.innerHTML='<b>'+fEsc(m.n)+(m.ld?' ⚑':'')+'</b><span class="ftag t2">'+fEsc(m.t)+'</span><span class="ftag t1">'+fEsc(m.r)+'</span><span class="mut sm">🎂 '+alBdShort(m.bd)+'</span>';
     const del=fEl('button','xdel','🗑');del.title='Удалить';
     del.addEventListener('click',function(){alliance=alliance.filter(function(x){return x!==m;});alSave();alRender();});
     r.appendChild(del);
@@ -126,7 +130,8 @@ function alRender(){
 function alAdd(){
   const n=(F$('alName').value||'').trim();
   if(!n){showToast('Альянс','Введите ник игрока.');return;}
-  alliance.push({n:n,t:F$('alType').value,r:F$('alRole').value,bd:F$('alBd').value||''});
+  alliance.push({n:n,t:F$('alType').value,r:F$('alRole').value,bd:F$('alBd').value||'',ld:!!(F$('alLead')&&F$('alLead').checked)});
+  if(F$('alLead'))F$('alLead').checked=false;
   F$('alName').value='';F$('alBd').value='';
   alSave();alRender();showToast('Альянс','Игрок '+n+' добавлен.');
 }
@@ -261,7 +266,7 @@ function sqRender(){
     (function(idx){sel.addEventListener('change',function(){squad[idx]=sel.value?+sel.value:'';sqSave();sqRender();});})(i);
     picks.appendChild(sel);
   }
-  F$('sqOut').innerHTML=sqAnalyze(squad.filter(Boolean));
+  F$('sqAnalysis').innerHTML=sqAnalyze(squad.filter(Boolean));
 }
 function sqInit(){
   sqRender();
@@ -779,3 +784,52 @@ function beastForSquad(){
 document.addEventListener('click',function(e){const g=e.target.closest('[data-go]');if(g&&typeof goTab==='function')goTab(g.dataset.go);});
 document.querySelectorAll('nav button[data-t="beasts"]').forEach(function(b){b.addEventListener('click',beastForSquad);});
 try{beastForSquad();}catch(e){}
+
+
+/* ================= v1.9.1: резервная копия, ссылки на разделы ================= */
+const BACKUP_KEYS=Object.keys(FKEYS).map(function(k){return FKEYS[k];}).concat(['dls_favs_v2','dls_daily_v1','dls_cl_rare_v1','dls_notes_v1','dls_theme_v1']);
+function backupExport(){
+  const data={};BACKUP_KEYS.forEach(function(k){const v=localStorage.getItem(k);if(v!=null)data[k]=v;});
+  if(!Object.keys(data).length){showToast('Копия','Пока нечего сохранять — данных нет.');return;}
+  downloadText('doomsday-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({app:'doomsday-guide',v:1,date:new Date().toISOString(),data:data},null,2));
+  showToast('Копия','Файл сохранён: пачка, герои, дневник, заметки, альянс.');
+}
+function backupImport(file){
+  const rd=new FileReader();
+  rd.onload=function(){
+    try{
+      const o=JSON.parse(rd.result);
+      if(!o||o.app!=='doomsday-guide'||!o.data)throw new Error('не файл копии Doomsday Guide');
+      const keys=Object.keys(o.data).filter(function(k){return BACKUP_KEYS.indexOf(k)>=0;});
+      if(!keys.length)throw new Error('в файле нет данных');
+      if(!confirm('Загрузить копию от '+String(o.date||'').slice(0,10)+'? Текущие данные ('+keys.length+' разделов) будут заменены.'))return;
+      keys.forEach(function(k){localStorage.setItem(k,String(o.data[k]));});
+      showToast('Копия','Данные загружены. Перезагружаю…');
+      setTimeout(function(){location.reload();},700);
+    }catch(e){showToast('Копия','Не получилось: '+e.message);}
+  };
+  rd.readAsText(file);
+}
+(function(){
+  const b=F$('backupExport'),i=F$('backupImportBtn'),f=F$('backupImport');
+  if(b)b.addEventListener('click',backupExport);
+  if(i&&f){i.addEventListener('click',function(){f.click();});f.addEventListener('change',function(){if(f.files[0])backupImport(f.files[0]);f.value='';});}
+})();
+
+/* Ссылки на разделы и героев: #codes, #hero-1081 — работают кнопки «Назад/Вперёд» и перезагрузка */
+(function(){
+  function setHash(h){try{if(location.hash!=='#'+h)history.pushState(null,'','#'+h);}catch(e){}}
+  function route(){
+    const h=location.hash.replace(/^#/,'');
+    if(!h)return;
+    const m=h.match(/^hero-(\d+)$/);
+    if(m){goTab('heroes');if(HERO_DATA.some(function(x){return x.id===+m[1];}))openHero(+m[1]);return;}
+    if(document.getElementById('tab-'+h)){closeHero();goTab(h);}
+  }
+  document.querySelectorAll('nav button[data-t]').forEach(function(b){b.addEventListener('click',function(){setHash(b.dataset.t);});});
+  const _open=openHero,_close=closeHero;
+  openHero=function(id){_open(id);setHash('hero-'+id);};
+  closeHero=function(){_close();if(/^#hero-/.test(location.hash)){const t=document.querySelector('.tab.on');setHash(t?t.id.replace('tab-',''):'home');}};
+  window.addEventListener('hashchange',route);
+  route();
+})();

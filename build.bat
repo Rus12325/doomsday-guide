@@ -9,4 +9,5 @@ if errorlevel 1 (
   exit /b 1
 )
 python -m PyInstaller --noconfirm --onefile --windowed --name DoomsdayGuide --add-data "doomsday-guide;doomsday-guide" dls_app.py
-echo Готово: dist\DoomsdayGuide.exe
+python tools\release_hash.py dist\DoomsdayGuide.exe
+echo Готово: dist\DoomsdayGuide.exe и dist\DoomsdayGuide.exe.sha256 — приложите оба файла к релизу.

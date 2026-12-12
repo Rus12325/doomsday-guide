@@ -124,6 +124,14 @@ def hero_by_name(n):
     return any(h['n'] == n or h['n'].split(' ')[0] == n for h in heroes)
 
 
+# Давно не сверялись с источниками
+from datetime import date
+old=[h['n'] for h in heroes if not h.get('vf') or (date.today()-date.fromisoformat(h['vf'])).days>90]
+if old:
+    warns.append('Не сверялись с источниками >90 дней (или нет даты vf): %d героев' % len(old))
+sr=sum(1 for h in heroes if h.get('sr'))
+print('Русские названия скиллов (sr): %d из %d героев' % (sr, sum(1 for h in heroes if h.get('sk'))))
+
 # ---- Связки и коды ----
 app = read(os.path.join(WEB, 'app.js'))
 pairs = extract_array(app, 'PAIRS') or []
@@ -161,6 +169,15 @@ try:
             warns.append('events.json «%s»: уже закончился (%s) — можно удалить' % (it.get('n'), it['end'][:10]))
 except Exception as e:  # noqa: BLE001
     errors.append('events.json не читается: %s' % e)
+
+# ---- Дубли id в index.html ----
+html = read(os.path.join(WEB, 'index.html'))
+seen_ids = {}
+for i in re.findall(r'\bid="([^"]+)"', html):
+    seen_ids[i] = seen_ids.get(i, 0) + 1
+for i, c in seen_ids.items():
+    if c > 1:
+        errors.append('index.html: id="%s" повторяется %d раза — getElementById найдёт только первый' % (i, c))
 
 # ---- Версии ----
 v_py = re.findall(r"APP_VERSION\s*=\s*'([\d.]+)'", read(os.path.join(ROOT, 'dls_app.py')))

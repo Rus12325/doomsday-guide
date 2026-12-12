@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Doomsday: Last Survivors — фан-справочник. Десктоп-обёртка (pywebview + WebView2)."""
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -43,7 +44,7 @@ def _load_ai_key():
 
 AI_KEY = _load_ai_key()
 
-APP_VERSION = '1.9.0'
+APP_VERSION = '1.9.1'
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 EOL = chr(13) + chr(10)  # CRLF для bat-файла
 
@@ -67,13 +68,22 @@ def _pick_update_asset(assets):
     портативной — однофайловый DoomsdayGuide.exe."""
     exes = [a for a in assets if a.get('name', '').lower().endswith('.exe')]
     if not exes:
-        return ''
+        return None
     pref = 'DoomsdayGuide-Setup' if is_installed() else 'DoomsdayGuide.exe'
     for a in exes:
         n = a.get('name', '')
         if n == pref or (pref.endswith('Setup') and n.startswith('DoomsdayGuide-Setup')):
-            return a.get('browser_download_url', '')
-    return exes[0].get('browser_download_url', '')
+            return a
+    return exes[0]
+
+
+def _pick_sha_asset(assets, exe_name):
+    """Ищет .sha256-файл, соответствующий выбранному exe (по имени), иначе любой."""
+    shas = [a for a in assets if a.get('name', '').lower().endswith('.sha256')]
+    for a in shas:
+        if a.get('name', '').lower().startswith((exe_name or '').lower()):
+            return a
+    return shas[0] if shas else None
 
 
 def _write_update_bat(bat, tmp, target, pid):
@@ -122,12 +132,28 @@ class UpdaterApi:
                 data = json.loads(r.read().decode('utf-8'))
         except Exception as e:
             return {'ok': False, 'error': str(e)}
-        assets = data.get('assets', [])
+        # Контрольная сумма: файл *.sha256 в релизе или строка «SHA256: <64 hex>» в описании
+        exe = _pick_update_asset(data.get('assets', []))
+        exe_name = exe.get('name', '') if exe else ''
+        sha = ''
+        try:
+            ha = _pick_sha_asset(data.get('assets', []), exe_name)
+            if ha:
+                req2 = urllib.request.Request(ha['browser_download_url'], headers={'User-Agent': 'DoomsdayGuide-Updater'})
+                with urllib.request.urlopen(req2, timeout=15) as r2:
+                    m = re.search(r'\b([0-9a-fA-F]{64})\b', r2.read(4096).decode('utf-8', 'ignore'))
+                    sha = m.group(1).lower() if m else ''
+            if not sha:
+                m = re.search(r'sha-?256\W{0,4}([0-9a-fA-F]{64})', data.get('body') or '', re.I)
+                sha = m.group(1).lower() if m else ''
+        except Exception:
+            sha = ''
         return {
+            'sha256': sha,
             'ok': True,
             'latest': (data.get('tag_name') or '').lstrip('vV'),
             'notes': data.get('body') or '',
-            'download_url': _pick_update_asset(assets),
+            'download_url': exe.get('browser_download_url', '') if exe else '',
             'html_url': data.get('html_url') or '',
         }
 
@@ -165,7 +191,7 @@ class UpdaterApi:
         except Exception as e:
             return {'ok': False, 'error': str(e)}
 
-    def install_update(self, download_url):
+    def install_update(self, download_url, expected_sha256=''):
         """Скачивает exe релиза, подменяет текущее приложение и запускает новое.
 
         Стратегия: переименовать работающий exe (Windows разрешает rename работающего
@@ -192,6 +218,8 @@ class UpdaterApi:
         try:
             req = urllib.request.Request(download_url, headers={'User-Agent': 'DoomsdayGuide-Updater'})
             window = webview.windows[0] if webview.windows else None
+            import hashlib
+            hasher = hashlib.sha256()
             with urllib.request.urlopen(req, timeout=300) as resp, open(tmp, 'wb') as f:
                 total = int(resp.headers.get('Content-Length') or 0)
                 done = 0
@@ -201,6 +229,7 @@ class UpdaterApi:
                     if not chunk:
                         break
                     f.write(chunk)
+                    hasher.update(chunk)
                     done += len(chunk)
                     pct = int(done * 100 / total) if total else -1
                     if pct != last_pct and window:
@@ -214,6 +243,15 @@ class UpdaterApi:
                 log('fail: downloaded too small')
                 return {'ok': False, 'error': 'скачанный файл слишком мал — ошибка загрузки'}
             log('downloaded %d bytes' % os.path.getsize(tmp))
+            want = (expected_sha256 or '').strip().lower()
+            if want:
+                if hasher.hexdigest() != want:
+                    os.remove(tmp)
+                    log('fail: sha256 mismatch %s != %s' % (hasher.hexdigest(), want))
+                    return {'ok': False, 'error': 'контрольная сумма не совпала — файл повреждён или подменён, обновление отменено'}
+                log('sha256 ok')
+            else:
+                log('warn: релиз без контрольной суммы — проверка пропущена')
             if 'setup' in os.path.basename(download_url).lower():
                 # Установленная версия: тихо запускаем новый установщик Inno Setup.
                 # /CLOSEAPPLICATIONS закроет приложение, /RESTARTAPPLICATIONS запустит заново.
