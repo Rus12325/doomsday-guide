@@ -319,3 +319,37 @@ textarea.fbInp{min-height:110px;resize:vertical}
   .news-card li{margin:3px 0}
   .news-card .xbtn{position:absolute; top:8px; right:10px; background:none; border:none; color:var(--mut); font-size:24px; cursor:pointer}
   .news-card .fbchip{margin-top:12px}
+
+  /* Планировщик талантов */
+  .tpBar{height:8px; background:var(--card2); border:1px solid var(--line); border-radius:4px; overflow:hidden; margin:10px 0 4px}
+  .tpFill{height:100%; background:var(--acc); transition:width .15s}
+  .tpFill.over{background:var(--bad)}
+  .tpSteps{margin:10px 0; padding:10px 12px; background:var(--card2); border:1px solid var(--line); border-radius:6px}
+  .tpSteps h4{margin:0 0 6px; font-family:var(--disp)}
+  .tpSteps ol{margin:0 0 6px 18px; padding:0}
+  .tpSteps li.ok{color:var(--ok)}
+  .tpTrees{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:10px}
+  .tpTreeBox{background:var(--card2); border:1px solid var(--line); border-top:4px solid var(--line); border-radius:6px; padding:8px 10px; min-width:0}
+  .tpTreeBox h3{font-size:15px; margin:2px 0 8px}
+  .tpTreeBox.c-blue{border-top-color:#4a8fe0} .tpTreeBox.c-red{border-top-color:#d9664f} .tpTreeBox.c-yellow{border-top-color:#e8a33d}
+  .tpNode{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 4px; border-bottom:1px solid var(--line)}
+  .tpNode:last-child{border-bottom:none}
+  .tpNode.on{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+  .tpNode.full .tpLv{color:var(--ok); font-weight:700}
+  .tpNode.avoid .tpName b{text-decoration:underline dotted}
+  .tpMain{display:flex; gap:8px; align-items:flex-start; min-width:0}
+  .tpPos{flex:0 0 auto; width:22px; height:22px; border-radius:50%; background:var(--bg2); border:1px solid var(--line); font-size:11px; display:flex; align-items:center; justify-content:center; color:var(--mut); margin-top:1px}
+  .tpName{min-width:0; font-size:13.5px}
+  .tpCtl{display:flex; align-items:center; gap:4px; flex:0 0 auto}
+  .tpBtn{width:28px; height:28px; border-radius:4px; background:var(--card); border:1px solid var(--line); color:var(--txt); font-size:16px; cursor:pointer; line-height:1}
+  .tpBtn:hover{border-color:var(--acc); color:var(--acc)}
+  .tpLv{min-width:34px; text-align:center; font-variant-numeric:tabular-nums; font-size:13px}
+  .tpTag{font-size:11px; border:1px solid var(--line); border-radius:3px; padding:0 5px; margin-left:4px; color:var(--mut)}
+  .tpTag.cap{color:var(--acc-ink); background:var(--acc); border-color:var(--acc)}
+  .tpTag.rage{color:#7fd6e8; border-color:#3d8fa3}
+  .tpTag.warn{color:var(--acc); border-color:var(--acc)} .tpTag.bad{color:#fff; background:var(--bad); border-color:var(--bad)}
+  .tpPath{display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin:6px 0; font-size:12.5px}
+  .tpStep{border-radius:3px; padding:1px 7px; border:1px solid var(--line); background:var(--card2)}
+  .tpStep.c-blue{border-color:#4a8fe0} .tpStep.c-red{border-color:#d9664f} .tpStep.c-yellow{border-color:#e8a33d}
+  .tpLink{margin-top:10px}
+  @media (max-width:1100px){ .tpTrees{grid-template-columns:1fr} }

@@ -1,0 +1,76 @@
+name: Release
+
+# Выпуск: git tag v1.9.1 && git push origin v1.9.1
+# Сам прогонит проверки, соберёт exe, посчитает SHA-256 и выложит релиз.
+# Запуск вручную: Actions → Release → Run workflow (укажите тег в поле).
+# Автозапуск по тегу отключён: релизы собираются локально с вшитыми ключами,
+# CI-сборка перезаписала бы ассеты релиза файлом без ключей.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Тег для проверки версии (например v1.9.5)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Зависимости
+        run: pip install pywebview pyinstaller playwright
+
+      - name: Тег совпадает с версией приложения
+        shell: python
+        run: |
+          import re, sys, os
+          tag = (os.environ.get('GITHUB_REF_NAME') or '${{ github.event.inputs.tag }}').lstrip('v')
+          ver = re.search(r"APP_VERSION\s*=\s*'([\d.]+)'", open('dls_app.py', encoding='utf-8').read()).group(1)
+          if tag != ver:
+              sys.exit('Тег v%s не совпадает с APP_VERSION=%s в dls_app.py' % (tag, ver))
+
+      - name: Проверка данных
+        run: python tools/check_data.py
+
+      - name: Тест интерфейса
+        run: |
+          playwright install chromium
+          python tools/ui_test.py
+
+      # Нужны только пока ключи вшиваются в exe. После перехода на прокси (worker/README.md) этот шаг можно удалить.
+      - name: Ключи (необязательно)
+        shell: bash
+        env:
+          AI_KEY: ${{ secrets.AI_KEY }}
+          TG_CONFIG: ${{ secrets.TG_CONFIG }}
+        run: |
+          if [ -n "$AI_KEY" ]; then printf '%s' "$AI_KEY" > ai_config.txt; fi
+          if [ -n "$TG_CONFIG" ]; then printf '%s' "$TG_CONFIG" > tg_config.txt; fi
+
+      - name: Сборка exe
+        shell: bash
+        run: |
+          EXTRA=""
+          [ -f ai_config.txt ] && EXTRA="$EXTRA --add-data ai_config.txt;."
+          [ -f tg_config.txt ] && EXTRA="$EXTRA --add-data tg_config.txt;."
+          python -m PyInstaller --noconfirm --onefile --windowed --name DoomsdayGuide --add-data "doomsday-guide;doomsday-guide" $EXTRA dls_app.py
+
+      - name: Контрольная сумма
+        run: python tools/release_hash.py dist/DoomsdayGuide.exe
+
+      - name: Релиз
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/DoomsdayGuide.exe
+            dist/DoomsdayGuide.exe.sha256
+          generate_release_notes: true

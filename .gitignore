@@ -1,2 +1,8 @@
+*.spec
 __pycache__/
-*.pyc
+ai_config.txt
+build/
+captures/
+dist/
+proxy_url.txt
+tg_config.txt

@@ -1,0 +1,45 @@
+name: Web version
+
+# Публикует веб-версию на GitHub Pages: https://<логин>.github.io/doomsday-guide/
+# Включить один раз: Settings → Pages → Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+    paths: ['doomsday-guide/**', 'events.json', 'data/**', 'tools/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Проверка данных
+        run: python tools/check_data.py
+      - name: Сборка сайта
+        run: |
+          mkdir _site
+          cp -r doomsday-guide/. _site/
+          rm -f _site/dls_app.py
+          cp events.json _site/
+          [ -d data ] && cp -r data _site/data || true
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
