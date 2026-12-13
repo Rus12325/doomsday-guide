@@ -248,7 +248,7 @@ $('heroList').addEventListener('click',e=>{
 });
 
 /* ---- Карточка героя (модальное окно) ---- */
-const SRC_RU={pg:'Pocketgamer, 01.12.2026',ac:'AllClash, ≈ август 2026'};
+const SRC_RU={pg:'Pocketgamer, 01.12.2026',ac:'AllClash, ≈ август 2026',lh:'LDShop, июнь 2026'};
 function heroModesHtml(h){
   const cells=['f','r','g'].map(m=>{const v=h.tm&&h.tm[m];
     return '<div class="mode'+(v?'':' mode-gen')+'"><span>'+MODE_RU[m]+'</span>'+tierBadge(v||h.tier)+(v?'':'<small>общий</small>')+'</div>';}).join('');
@@ -535,7 +535,7 @@ function hqCalc(){
    '🍖 Еда: <b>'+fmt(F)+'</b> · 🪵 Дерево: <b>'+fmt(F)+'</b> · ⚙️ Сталь: <b>'+fmt(S)+'</b><br>'+
    '⏱️ Время: <b>'+fmtT(T)+'</b>'+(spd>0||help?' <span class="mut sm">(без бонусов '+fmtT(raw)+')</span>':'');
   tb.innerHTML='<table><tr><th>Ур.</th><th>Еда = Дерево</th><th>Сталь</th><th>Чистое время</th><th>С бонусами</th></tr>'+rows+'</table>'+
-   '<p class="sm mut">Затраты еды и дерева на штаб всегда равны. Какие здания обязательны перед следующим уровнем — смотрите «Гайды → Экономика».</p>';
+   '<p class="sm mut">⚠ Таблица взята из сообщества и не обновлялась после патчей; нефть (газ), которая нужна зданиям с высоких уровней, здесь не учтена — сверяйте с игрой перед тратой ресурсов. Затраты еды и дерева на штаб всегда равны. Какие здания обязательны перед следующим уровнем — смотрите «Гайды → Экономика».</p>';
 }
 hqCalc();
 
@@ -569,7 +569,7 @@ function cp(){
   const sum=i+r+g||1;
   i=Math.round(i/sum*100);r=Math.round(r/sum*100);g=100-i-r;
   $('e_iv').textContent=i+'%';$('e_rv').textContent=r+'%';$('e_nv').textContent=g+'%';
-  const mi=g,mr=i,mg=r; /* стрелки контрят пехоту, пехота — райдеров, райдеры — стрелков */
+  const mi=i,mr=r,mg=g; /* стрелки контрят пехоту, пехота — райдеров, райдеры — стрелков: каждому типу врага ставим его контру */
   $('e_out').innerHTML='Рекомендуемый состав:<div class="bar">'+
    '<div class="c-rng" style="width:'+mi+'%"></div><div class="c-inf" style="width:'+mr+'%"></div><div class="c-rid" style="width:'+mg+'%"></div></div>'+
    '🏹 Стрелки <b>'+mi+'%</b> (контрят пехоту) · 🛡️ Пехота <b>'+mr+'%</b> (контрит райдеров) · 🐎 Райдеры <b>'+mg+'%</b> (контрят стрелков)'+
@@ -589,7 +589,7 @@ function spCalc(){
   const gems=Math.round(min*80/30);
   o.innerHTML='Итого: <b>'+fmt(min)+'</b> мин ('+fmtT(min*60)+')<br>'+
    'В предметах: <b>'+h8+'</b>×8ч + <b>'+h1+'</b>×1ч + <b>'+m30+'</b>×30м + <b>'+m5+'</b>×5м + <b>'+m1+'</b>×1м'+(rem>0?' (остаток '+Math.round(rem*60)+' сек)':'')+
-   '<br><span class="mut sm">≈ '+fmt(gems)+' кристаллов, если ускорять кристаллами (курс 30 мин = 80; невыгодно — ускорения копятся под ивенты бесплатно).</span>';
+   '<br><span class="mut sm">≈ '+fmt(gems)+' кристаллов, если ускорять кристаллами (курс 30 мин = 80 ≈, сверяйте в игре; невыгодно — ускорения копятся под ивенты бесплатно).</span>';
 }
 ['s_d','s_h','s_m'].forEach(id=>$(id).addEventListener('input',spCalc));
 spCalc();
@@ -769,7 +769,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.9.2';
+const APP_VERSION_FALLBACK='1.9.3';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';

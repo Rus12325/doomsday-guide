@@ -307,3 +307,15 @@ textarea.fbInp{min-height:110px;resize:vertical}
     .kpi{padding:10px 12px} .kpi b{font-size:24px}
   }
   @media (prefers-reduced-motion:reduce){ #sidenav{transition:none} }
+
+  /* Окно «Что нового» */
+  #newsModal{display:none; position:fixed; inset:0; z-index:90; background:rgba(0,0,0,.6); align-items:center; justify-content:center; padding:16px}
+  #newsModal.on{display:flex}
+  #newsBody{max-height:58vh; overflow:auto; padding-right:6px}
+  .news-card{position:relative; background:var(--card); border:1px solid var(--line); border-top:4px solid var(--acc); border-radius:6px; max-width:560px; width:100%; max-height:86vh; overflow:auto; padding:18px 22px 20px}
+  .news-card h2{margin-top:0}
+  .news-card h4{font-family:var(--disp); margin:14px 0 4px; color:var(--acc)}
+  .news-card ul{margin:0 0 4px 18px; padding:0; font-size:14px}
+  .news-card li{margin:3px 0}
+  .news-card .xbtn{position:absolute; top:8px; right:10px; background:none; border:none; color:var(--mut); font-size:24px; cursor:pointer}
+  .news-card .fbchip{margin-top:12px}

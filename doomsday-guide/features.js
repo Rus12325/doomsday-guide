@@ -17,7 +17,7 @@ function hIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
 function F$(id){return document.getElementById(id);}
 function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.2';}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.3';}
 
 /* ---- тосты ---- */
 let ddToastTimer=null;
@@ -832,4 +832,43 @@ function backupImport(file){
   closeHero=function(){_close();if(/^#hero-/.test(location.hash)){const t=document.querySelector('.tab.on');setHash(t?t.id.replace('tab-',''):'home');}};
   window.addEventListener('hashchange',route);
   route();
+})();
+
+
+/* ================= v1.9.1: окно «Что нового» ================= */
+const NEWS={
+ '1.9.3':{title:'Версия 1.9.3',groups:[
+  ['Что нового',['Окно «Что нового» после обновления — теперь изменения видно прямо в приложении.','Герои: добавлены скиллы Адута, Себастьяна и Валерии; убраны Мотоко (это скин) и Такаси (не подтверждён); третий источник оценок — LDShop.']],
+  ['Исправлено',['Калькулятор контр-пика советовал обратное: теперь против пехоты — стрелки, против райдеров — пехота, против стрелков — райдеры.','Капитолий: предупреждение, что таблица затрат не учитывает нефть.','Словарь сокращений в FAQ: что значат буквы тиров S/A/B/C/D и термины.']],
+  ['Напоминание',['Обновления теперь проверяют SHA-256, есть резервная копия данных и автосбор героев (DoomsdayCollector.exe на странице релизов).']]]},
+ '1.9.2':{title:'Версия 1.9.2',groups:[
+  ['FAQ',['Словарь сокращений: что значат буквы тиров S, A, B, C, D, S-, знаки ≈ и NEW, термины (гарнизон, осада, сбор, АОЕ, баф/дебаф).','Подсказка-легенда в списке героев и в карточке героя.']]]},
+ '1.9.1':{title:'Версия 1.9.1',groups:[
+  ['Новый вид',['Меню слева (на телефоне — нижняя панель и кнопка «Меню»), разделы собраны по смыслу.','Новая тема оформления; светлая тема тоже обновлена.']],
+  ['Герои',['Тиры по режимам: поле, сбор, гарнизон — выбор над списком.','В карточке героя — оценки разных источников и дата сверки.','Скиллы Адута, Себастьяна и Валерии; убраны Мотоко (это скин) и Такаси (не подтверждён).','Тандер Питерсон больше не дублируется; избранное и пачка перенесены автоматически.']],
+  ['Инструменты',['Звери: подбор связки под вашу «Мою пачку».','Резервная копия данных во вкладке «Мои герои».','Адреса вида #hero-1081 и кнопка «Назад» между разделами.','Ивенты с обратным отсчётом; коды сами уходят в архив после срока.','Проверка контрольной суммы при обновлении программы.']],
+  ['Исправлено',['Калькулятор контр-пика советовал обратное: против пехоты — пехоту. Теперь против пехоты — стрелки, против райдеров — пехота, против стрелков — райдеры.','Список героев больше не пустой при запуске.','Вкладка «Моя пачка» снова показывает разбор состава.','Список дней рождения в альянсе снова отображается.','Коллаборация Dune идёт до 17.02.2027, а не до 16.12.']]]}
+};
+(function(){
+  const cur=APP_VERSION_FALLBACK,SEEN='ddSeenVer';
+  function render(ver){
+    const n=NEWS[ver];if(!n)return false;
+    F$('newsTitle').textContent='Что нового — '+n.title;
+    F$('newsBody').innerHTML=n.groups.map(function(g){return '<h4>'+fEsc(g[0])+'</h4><ul>'+g[1].map(function(x){return '<li>'+fEsc(x)+'</li>';}).join('')+'</ul>';}).join('');
+    return true;
+  }
+  function open(){if(render(cur))F$('newsModal').classList.add('on');}
+  function close(){F$('newsModal').classList.remove('on');try{localStorage.setItem(SEEN,cur);}catch(e){}}
+  ['newsClose','newsOk'].forEach(function(id){F$(id).addEventListener('click',close);});
+  F$('newsModal').addEventListener('click',function(e){if(e.target.id==='newsModal')close();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&F$('newsModal').classList.contains('on'))close();});
+  F$('newsBtn').addEventListener('click',function(){document.body.classList.remove('nav-open');open();});
+  /* Показываем один раз после обновления. Новому пользователю (данных ещё нет) — не показываем. */
+  let seen=null;try{seen=localStorage.getItem(SEEN);}catch(e){}
+  /* «Старый» пользователь — тот, кто уже что-то сохранял сам (а не то, что приложение пишет при запуске) */
+  const existing=[FKEYS.mh,FKEYS.sq,FKEYS.di,FKEYS.al,FKEYS.pl,'dls_favs_v2','dls_notes_v1'].some(function(k){const v=localStorage.getItem(k);return v&&['[]','{}','null','\"\"'].indexOf(v)<0;});
+  if(seen!==cur){
+    if(seen||existing)setTimeout(open,600);
+    else{try{localStorage.setItem(SEEN,cur);}catch(e){}}
+  }
 })();
