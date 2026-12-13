@@ -151,6 +151,7 @@ const CODES=[
  {c:'2025LOVEMOM',u:'истёк',x:1},
  {c:'HNBSSIGALLKOR',u:'истёк',x:1}
 ];
+if(window.__REMOTE_CODES&&window.__REMOTE_CODES.length)CODES.splice(0,CODES.length,...window.__REMOTE_CODES);
 
 /* ================= УТИЛИТЫ ================= */
 const $=id=>document.getElementById(id);
@@ -195,7 +196,26 @@ document.addEventListener('click',e=>{
 });
 
 /* ================= ГЕРОИ ================= */
-let fb='Все', fr='';
+let fb='Все', fr='', fk='';
+/* Поиск по задаче: какой эффект нужен от героя. Ищем по тексту скиллов, роли и заметке */
+const KEYFX=[
+ ['Снимает защиту',/снижа\w+ защит|снима\w+ с врага защиту|снижение защиты/],
+ ['Безмолвие',/безмолви/],
+ ['Лечение',/леч[иеа]|исцел|восстанавлива/],
+ ['Щит',/щит/],
+ ['Снижает урон',/снижени\w+ (получаемого )?урона|снижает получаемый урон/],
+ ['Урон по площади',/по площади|круговой|веерн|aoe/],
+ ['Контратаки',/контратак/],
+ ['Скорость марша',/скорост\w+ марша/],
+ ['Ярость',/ярост/]];
+function heroHay(h){return ((h.role||'')+' '+(h.note||'')+' '+(h.sk||[]).map(s=>s[0]+' '+s[1]).join(' ')).toLowerCase();}
+function heroSnippet(h,q){
+  const hay=(h.sk||[]).map(s=>s[0]+': '+s[1]);
+  const m=hay.find(x=>x.toLowerCase().includes(q));
+  if(!m)return '';
+  const k=m.toLowerCase().indexOf(q),a=Math.max(0,k-40),b=Math.min(m.length,k+q.length+60);
+  return (a>0?'…':'')+m.slice(a,b)+(b<m.length?'…':'');
+}
 const FAVKEY='dls_favs_v2';
 let favs=[];try{favs=JSON.parse(localStorage.getItem(FAVKEY)||'[]')}catch(e){favs=[]}
 function saveFavs(){try{localStorage.setItem(FAVKEY,JSON.stringify(favs))}catch(e){}}
@@ -210,8 +230,8 @@ function renderHeroes(){
   const ord={'—':0.5,NEW:-1,S:0,'S-':1,A:2,B:3,C:4,D:5,F:6};
   const rows=HEROES.filter(h=>(fb==='Все'||h.b===fb)&&(!ft||heroTier(h,md)[0]===ft)&&
     (!fr||((h.role||'')+' '+(h.rt||[]).join(' ')).toLowerCase().includes(fr))&&
-    (!favOnly||favs.includes(h.id))&&
-    (!q||h.n.toLowerCase().includes(q)||(h.en||'').toLowerCase().includes(q)||(h.ep||'').toLowerCase().includes(q)))
+    (!favOnly||favs.includes(h.id))&&(!fk||KEYFX[+fk][1].test(heroHay(h)))&&
+    (!q||h.n.toLowerCase().includes(q)||(h.en||'').toLowerCase().includes(q)||(h.ep||'').toLowerCase().includes(q)||(q.length>=3&&heroHay(h).includes(q))))
     .sort((a,b)=>((ord[heroTier(a,md)[0]]??9)-(ord[heroTier(b,md)[0]]??9))||((md&&!(a.tm&&a.tm[md]))-(md&&!(b.tm&&b.tm[md])))||a.b.localeCompare(b.b,'ru')||a.n.localeCompare(b.n,'ru'));
   const cnt=$('heroCount');if(cnt)cnt.textContent='Показано: '+rows.length+' из '+HEROES.length;
   const list=$('heroList');
@@ -225,9 +245,13 @@ function renderHeroes(){
     (h.note?'<div class="note">'+h.note+'</div>':'')+
     (h.ord?'<div class="meta">Порядок прокачки скиллов: '+h.ord+'</div>':'')+
     (!h.ord&&h.pr?'<div class="meta">Порядок прокачки скиллов: '+h.pr+' <span class="mut sm">(авто — оценка по описаниям)</span></div>':'')+
-    (h.sk&&h.sk.length?'<div class="meta sm">'+h.sk.length+' скилла и оценки по режимам — в карточке</div>':'')+'</div>';}).join('');
+    (q&&q.length>=3&&!h.n.toLowerCase().includes(q)&&!(h.en||'').toLowerCase().includes(q)&&heroSnippet(h,q)?'<div class="meta sm">Найдено в скилле: <i>'+heroSnippet(h,q)+'</i></div>':(h.sk&&h.sk.length?'<div class="meta sm">'+h.sk.length+' скилла и оценки по режимам — в карточке</div>':''))+'</div>';}).join('');
 }
 $('hq').oninput=renderHeroes;
+(function(){const row=$('kfRow');if(!row)return;
+  row.insertAdjacentHTML('beforeend','<button class="kf on" data-k="">Любое</button>'+KEYFX.map((k,i)=>'<button class="kf" data-k="'+i+'">'+k[0]+'</button>').join(''));
+  row.addEventListener('click',e=>{const b=e.target.closest('.kf');if(!b)return;
+    row.querySelectorAll('.kf').forEach(x=>x.classList.remove('on'));b.classList.add('on');fk=b.dataset.k;renderHeroes();});})();
 $('htier').onchange=renderHeroes;
 if($('hmode'))$('hmode').onchange=renderHeroes;
 if($('favOnly'))$('favOnly').onchange=renderHeroes;
@@ -446,12 +470,15 @@ $('marchTable').innerHTML='<table><tr><th>Штаб</th><th>Войск в мар�
 
 /* ================= КОДЫ ================= */
 function daysLeft(iso){return Math.ceil((new Date(iso+'T23:59:59Z')-new Date())/864e5);}
-(function(){const now=new Date().toISOString().slice(0,10);
-  CODES.forEach(c=>{if(!c.x&&c.e&&c.e<now){c.x=1;c.u='истёк '+c.e.split('-').reverse().join('.');}});})();
-$('codeList').innerHTML='<h3>Активные (вводите как есть — регистр важен)</h3>'+
+function renderCodes(){
+  const now=new Date().toISOString().slice(0,10);
+  CODES.forEach(c=>{if(!c.x&&c.e&&c.e<now){c.x=1;c.u='истёк '+c.e.split('-').reverse().join('.');}});
+  $('codeList').innerHTML='<h3>Активные (вводите как есть — регистр важен)</h3>'+
  CODES.filter(c=>!c.x).map(c=>'<div class="card sm codecard"><button class="code" data-copy="'+c.c+'" title="Скопировать">'+c.c+'</button> '+c.u+(c.e?' <span class="due'+(daysLeft(c.e)<=3?' soon':'')+'">осталось '+daysLeft(c.e)+' дн.</span>':'')+(c.s?'<p class="sm mut" style="margin:4px 0 0">'+c.s+'</p>':'')+'</div>').join('')+
  '<h3 style="margin-top:18px">Архив (истёкшие — не тратить время)</h3><p class="sm mut">Коды живут 1–3 недели и часто привязаны к ивентам и коллаборациям. История ниже — чтобы не вводить мёртвые коды из старых постов.</p>'+
  '<div class="grid g3">'+CODES.filter(c=>c.x).map(c=>'<div class="card sm" style="padding:8px 12px;opacity:.6"><span class="code">'+c.c+'</span> — '+c.u+'</div>').join('')+'</div>';
+}
+renderCodes();
 
 $('codeList').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;
   const v=b.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>{b.classList.add('copied');setTimeout(()=>b.classList.remove('copied'),1200);}).catch(()=>{});});
@@ -769,7 +796,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.9.3';
+const APP_VERSION_FALLBACK='1.9.4';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
@@ -962,6 +989,7 @@ function renderEvents(){
   el.innerHTML=live.slice().sort((a,b)=>rank(a)-rank(b)).map(ev=>'<div class="ev'+(ev.end||ev.start?' dated':'')+'"><h3>'+ev.n+'</h3>'+evStatus(ev)+
     '<p class="sm">'+(ev.desc||'')+'</p>'+
     ((ev.tags&&ev.tags.length)?'<div class="evmeta">'+ev.tags.map(t=>'<span class="chip">'+t+'</span>').join('')+'</div>':'')+
+    (ev.end?'<div class="evact"><span class="mut sm">Напомнить:</span> <button class="fbchip" data-remind="'+ev.n.replace(/"/g,'&quot;')+'|'+ev.end+'|1440">за день</button><button class="fbchip" data-remind="'+ev.n.replace(/"/g,'&quot;')+'|'+ev.end+'|180">за 3 часа</button></div>':'')+
     '</div>').join('');
 }
 function fmtEvDate(iso){
@@ -1252,6 +1280,7 @@ function fbOptRow(body,items,key){
   });
 }
 function fbwGetToken(){
+  if(proxyOn())return Promise.resolve('proxy');
   return new Promise(function(res){
     let n=0;
     (function poll(){
@@ -1273,6 +1302,16 @@ function fbwSend(direct){
   direct.disabled=true;direct.textContent='\u23F3 Отправляю…';
   fbwGetToken().then(function(t){
     if(!t){fbwNoToken(direct);return;}
+    if(t==='proxy'){
+      return proxyPost('/feedback',{text:fbText()}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){
+        if(r.ok&&j.ok){
+          fbw={step:1,type:'',section:'',rate:0,text:'',nick:''};fbSave();fbRender();
+          const ok=fbEl('div','', '\u2705 Отзыв отправлен создателю! Спасибо! \uD83D\uDC9B');
+          ok.style.color='var(--acc)';ok.style.fontWeight='bold';ok.style.margin='8px 0';
+          const body=$('fbBody');body.insertBefore(ok,body.firstChild);
+        }else{direct.disabled=false;direct.textContent=(r.status===429?'\u26A0\uFE0F Слишком часто — подождите несколько минут':'\u26A0\uFE0F Не отправилось (HTTP '+r.status+')');}
+      });});
+    }
     const sep=t.lastIndexOf(':');
     const token=t.slice(0,sep),chat=t.slice(sep+1);
     return fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
@@ -1452,6 +1491,7 @@ function aiKB(q){
 }
 let aiHist=[];let aiBusy=false;let aiReady=false;
 function aiGetKey(){
+  if(proxyOn())return Promise.resolve('proxy');
   return new Promise(function(res){
     let n=0;
     (function poll(){
@@ -1484,7 +1524,7 @@ function aiInit(){
     aiRender('bot','Переписка очищена. Спрашивай! 👋');
   });
   aiGetKey().then(function(k){
-    if(!k)aiRender('err','⚠️ AI-чат доступен только в приложении (exe-версия). Скачайте DoomsdayGuide.exe с вкладки обновлений.');
+    if(!k)aiRender('err','⚠️ AI-чат недоступен: нет ключа в этой сборке. Скачайте актуальную версию приложения.');
   });
 }
 async function aiSendMsg(){
@@ -1503,7 +1543,7 @@ async function aiSendMsg(){
     const kb=aiKB(q);
     if(kb)msgs.push({role:'system',content:'БАЗА ЗНАНИЙ справочника Doomsday Guide (используй эти данные как источник истины):\n'+kb});
     msgs=msgs.concat(aiHist.slice(-12));
-    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+    const r=key==='proxy'?await proxyPost('/ai',{messages:msgs}):await fetch('https://api.groq.com/openai/v1/chat/completions',{
       method:'POST',
       headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},
       body:JSON.stringify({model:AI_MODEL,messages:msgs,max_tokens:2000,temperature:0.5})

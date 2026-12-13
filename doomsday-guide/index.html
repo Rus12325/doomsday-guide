@@ -2,9 +2,13 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Doomsday: Последние выжившие — Справочник выжившего</title>
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#101412">
 </head>
 <body>
 
@@ -126,6 +130,7 @@
     <button class="rf" data-r="поддержка">Поддержка</button>
     <span id="heroCount" class="mut sm" style="margin-left:auto"></span>
   </div>
+  <div class="filters" id="kfRow"><span class="mut sm">Что нужно:</span></div>
   <div id="heroList" class="grid g2"></div>
 </section>
 
@@ -925,6 +930,11 @@
     <div id="sqAnalysis" class="fbprev" style="margin-top:10px"></div>
     <button id="sqClear" class="fbchip" style="margin-top:10px">🧹 Очистить</button>
   </div>
+  <div class="card"><h3>🎯 Лучшие марши из моих героев</h3>
+    <p class="sm mut">Берёт героев из вкладки «Мои герои» (учитывает прокачку до пробуждения) и подбирает лидера с помощником под поле, сбор и гарнизон — по тирам режимов и связкам из справочника.</p>
+    <button id="sqSuggestBtn" class="fbchip cur">Подобрать</button>
+    <div id="sqSuggest" style="margin-top:10px"></div>
+  </div>
 </section>
 
 <section class="tab" id="tab-compare">
@@ -1054,7 +1064,10 @@
   <div id="searchRes" style="margin-top:10px"></div>
 </div></div>
 <button id="toTop" title="Наверх">↑</button>
+<script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&location.hostname!=="127.0.0.1"&&location.hostname!=="localhost"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+<script src="config.js"></script>
 <script src="heroes-data.js"></script>
+<script src="remote-data.js"></script>
 <script src="app.js"></script>
   <script src="features.js"></script>
   <script src="bridge.js"></script>

@@ -14,67 +14,8 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, 'doomsday-guide')
 errors, warns = [], []
-
-
-def read(path):
-    with open(path, encoding='utf-8') as f:
-        return f.read()
-
-
-def js_literal_to_json(src):
-    """Переводит JS-литерал (ключи без кавычек, строки в одинарных кавычках) в JSON."""
-    out, i, n = [], 0, len(src)
-    while i < n:
-        c = src[i]
-        if c in "'\"":
-            q, j, buf = c, i + 1, []
-            while j < n and src[j] != q:
-                if src[j] == '\\' and j + 1 < n:
-                    nxt = src[j + 1]
-                    buf.append({'n': '\n', 't': '\t'}.get(nxt, nxt))
-                    j += 2
-                    continue
-                buf.append(src[j])
-                j += 1
-            out.append(json.dumps(''.join(buf), ensure_ascii=False))
-            i = j + 1
-            continue
-        m = re.match(r'([A-Za-z_]\w*)\s*:', src[i:])
-        if m and (not out or out[-1].rstrip()[-1:] in '{,'):
-            out.append('"%s":' % m.group(1))
-            i += m.end()
-            continue
-        out.append(c)
-        i += 1
-    text = ''.join(out)
-    text = re.sub(r',\s*([\]}])', r'\1', text)  # висячие запятые
-    return json.loads(text)
-
-
-def extract_array(src, name):
-    m = re.search(r'const\s+%s\s*=\s*\[' % name, src)
-    if not m:
-        return None
-    i, depth, j = m.end() - 1, 0, m.end() - 1
-    in_str = None
-    while j < len(src):
-        ch = src[j]
-        if in_str:
-            if ch == '\\':
-                j += 2
-                continue
-            if ch == in_str:
-                in_str = None
-        elif ch in "'\"":
-            in_str = ch
-        elif ch == '[':
-            depth += 1
-        elif ch == ']':
-            depth -= 1
-            if depth == 0:
-                return js_literal_to_json(src[i:j + 1])
-        j += 1
-    return None
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dls_data import read, extract_array  # noqa: E402
 
 
 def text_checks(label, text):
@@ -178,6 +119,19 @@ for i in re.findall(r'\bid="([^"]+)"', html):
 for i, c in seen_ids.items():
     if c > 1:
         errors.append('index.html: id="%s" повторяется %d раза — getElementById найдёт только первый' % (i, c))
+
+# ---- remote.json ----
+rp = os.path.join(ROOT, 'data', 'remote.json')
+mv = re.search(r'const DATA_VER=(\d+);', read(os.path.join(WEB, 'heroes-data.js')))
+if not os.path.exists(rp):
+    warns.append('data/remote.json нет — запустите python tools/export_remote.py (иначе игроки не получат данные без нового exe)')
+else:
+    try:
+        rv = json.loads(read(rp)).get('ver')
+        if not mv or str(rv) != mv.group(1):
+            warns.append('data/remote.json не совпадает с heroes-data.js (ver %s и DATA_VER %s) — запустите python tools/export_remote.py' % (rv, mv.group(1) if mv else '?'))
+    except Exception as e:  # noqa: BLE001
+        errors.append('data/remote.json не читается: %s' % e)
 
 # ---- Версии ----
 v_py = re.findall(r"APP_VERSION\s*=\s*'([\d.]+)'", read(os.path.join(ROOT, 'dls_app.py')))

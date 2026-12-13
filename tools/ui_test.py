@@ -21,7 +21,9 @@ async def main():
         for name, vp in (('компьютер', {'width': 1360, 'height': 860}), ('телефон', {'width': 390, 'height': 800})):
             page = await browser.new_page(viewport=vp)
             page.on('pageerror', lambda e, n=name: problems.append('[%s] ошибка JS: %s' % (n, e)))
-            page.on('console', lambda m, n=name: m.type == 'error' and problems.append('[%s] консоль: %s' % (n, m.text)))
+            # Сетевые ошибки внешних адресов (GitHub, ещё не залитые файлы) — не поломка приложения; свои файлы проверяем отдельно
+            page.on('console', lambda m, n=name: m.type == 'error' and 'Failed to load resource' not in m.text and problems.append('[%s] консоль: %s' % (n, m.text)))
+            page.on('requestfailed', lambda r, n=name: r.url.startswith('file:') and problems.append('[%s] не загрузился файл: %s' % (n, r.url)))
             await page.goto(URL)
             await page.wait_for_timeout(500)
             tabs = await page.eval_on_selector_all('#sidenav button[data-t]', 'els => els.map(e => e.dataset.t)')

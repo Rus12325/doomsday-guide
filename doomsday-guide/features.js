@@ -17,7 +17,7 @@ function hIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
 function F$(id){return document.getElementById(id);}
 function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.3';}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.4';}
 
 /* ---- тосты ---- */
 let ddToastTimer=null;
@@ -434,6 +434,13 @@ function qzSend(){
   const btn=F$('qzSend');
   function fail(msg){btn.textContent='📨 Отправить результат в Telegram';showToast('Викторина',msg);}
   try{
+    if(proxyOn()){
+      btn.textContent='…отправляю';
+      proxyPost('/feedback',{text:'🏆 Викторина «Знаток Doomsday»: '+qz.score+'/'+qz.qs.length+'\nПриложение v'+fVer()}).then(function(r){return r.json().catch(function(){return {};});}).then(function(j){
+        if(j&&j.ok){btn.textContent='✅ Отправлено!';showToast('Викторина','Результат отправлен.');}else fail('Не получилось отправить.');
+      }).catch(function(){fail('Нет связи.');});
+      return;
+    }
     if(!(window.pywebview&&window.pywebview.api&&window.pywebview.api.tg_config)){fail('Прямая отправка — только в приложении (exe).');return;}
     btn.textContent='…отправляю';
     Promise.resolve(window.pywebview.api.tg_config()).then(function(cfg){
@@ -465,6 +472,11 @@ function plannerTick(now){
   const day=now.getDay(),cur=now.getHours()*60+now.getMinutes();
   const today=now.toISOString().slice(0,10);
   (plan.items||[]).forEach(function(it){
+    if(it.at){ /* разовое напоминание: сработать, когда время пришло (в пределах суток), один раз */
+      const dt=(now-new Date(it.at))/60000;
+      if(it.on&&!it.done&&dt>=0&&dt<=1440){it.done=true;out.push({it:it,msg:'⏰ '+it.name});}
+      return;
+    }
     if(!it.on||(it.days||[]).indexOf(day)<0)return;
     const p=String(it.time||'').split(':');
     if(p.length<2)return;
@@ -475,7 +487,7 @@ function plannerTick(now){
     if(left>0&&left<=30){out.push({it:it,msg:'⏰ Через '+left+' мин: '+it.name});planFired[key]=1;}
     else if(left<=0&&left>=-5){out.push({it:it,msg:'🚀 Начинается: '+it.name});planFired[key]=1;}
   });
-  if(out.length){fSave('ddPlanFired',planFired);out.forEach(function(o){showToast('Напоминание',o.msg,10000);});}
+  if(out.length){fSave('ddPlanFired',planFired);plSave();out.forEach(function(o){showToast('Напоминание',o.msg,10000);ddNotify('Doomsday Guide',o.msg);});}
   return out.map(function(o){return o.msg;});
 }
 function plRender(){
@@ -483,7 +495,7 @@ function plRender(){
   if(!(plan.items||[]).length){list.innerHTML='<p class="sm mut">Напоминаний нет. Пример: «Антпед», 20:00, пн-ср-пт.</p>';return;}
   plan.items.forEach(function(it){
     const r=fEl('div','itemrow');
-    r.innerHTML='<b>'+fEsc(it.name)+'</b><span class="ftag t2">'+fEsc(it.time)+' (сервер)</span><span class="mut sm">'+plDayShort(it.days)+'</span>'+(it.on?'<span class="ok">вкл</span>':'<span class="bad">выкл</span>');
+    r.innerHTML=it.at?('<b>'+fEsc(it.name)+'</b><span class="ftag t2">'+new Date(it.at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'</span><span class="mut sm">'+(it.done?'сработало':'один раз')+'</span>'+(it.on?'<span class="ok">вкл</span>':'<span class="bad">выкл</span>')):('<b>'+fEsc(it.name)+'</b><span class="ftag t2">'+fEsc(it.time)+' (сервер)</span><span class="mut sm">'+plDayShort(it.days)+'</span>'+(it.on?'<span class="ok">вкл</span>':'<span class="bad">выкл</span>'));
     const tg=fEl('button','fbchip',it.on?'Выключить':'Включить');tg.style.padding='4px 10px';
     tg.addEventListener('click',function(){it.on=!it.on;plSave();plRender();});
     const del=fEl('button','xdel','🗑');
@@ -837,16 +849,14 @@ function backupImport(file){
 
 /* ================= v1.9.1: окно «Что нового» ================= */
 const NEWS={
- '1.9.3':{title:'Версия 1.9.3',groups:[
-  ['Что нового',['Окно «Что нового» после обновления — теперь изменения видно прямо в приложении.','Герои: добавлены скиллы Адута, Себастьяна и Валерии; убраны Мотоко (это скин) и Такаси (не подтверждён); третий источник оценок — LDShop.']],
-  ['Исправлено',['Калькулятор контр-пика советовал обратное: теперь против пехоты — стрелки, против райдеров — пехота, против стрелков — райдеры.','Капитолий: предупреждение, что таблица затрат не учитывает нефть.','Словарь сокращений в FAQ: что значат буквы тиров S/A/B/C/D и термины.']],
-  ['Напоминание',['Обновления теперь проверяют SHA-256, есть резервная копия данных и автосбор героев (DoomsdayCollector.exe на странице релизов).']]]},
- '1.9.2':{title:'Версия 1.9.2',groups:[
-  ['FAQ',['Словарь сокращений: что значат буквы тиров S, A, B, C, D, S-, знаки ≈ и NEW, термины (гарнизон, осада, сбор, АОЕ, баф/дебаф).','Подсказка-легенда в списке героев и в карточке героя.']]]},
+ '1.9.4':{title:'Версия 1.9.4',groups:[
+  ['Главное',['Данные (тиры, герои, коды) обновляются сами, без нового exe.','Поиск по задаче: «безмолвие», «лечение», «снимает защиту» — кнопки над списком героев ищут по тексту скиллов, находят фрагмент скилла.']],
+  ['Пачка и напоминания',['«Лучшие марши из моих героев» — подбор лидера и помощника во вкладке «Моя пачка».','Кнопки «Напомнить за день / за 3 часа» у ивентов, уведомления Windows.','Разовые напоминания на любую дату и время.']],
+  ['Под капотом',['Офлайн-режим веб-версии (PWA), иконки на главный экран телефона.','Заготовка прокси для AI и отзывов (worker/) — ключи можно будет убрать из exe.']]]},
  '1.9.1':{title:'Версия 1.9.1',groups:[
   ['Новый вид',['Меню слева (на телефоне — нижняя панель и кнопка «Меню»), разделы собраны по смыслу.','Новая тема оформления; светлая тема тоже обновлена.']],
   ['Герои',['Тиры по режимам: поле, сбор, гарнизон — выбор над списком.','В карточке героя — оценки разных источников и дата сверки.','Скиллы Адута, Себастьяна и Валерии; убраны Мотоко (это скин) и Такаси (не подтверждён).','Тандер Питерсон больше не дублируется; избранное и пачка перенесены автоматически.']],
-  ['Инструменты',['Звери: подбор связки под вашу «Мою пачку».','Резервная копия данных во вкладке «Мои герои».','Адреса вида #hero-1081 и кнопка «Назад» между разделами.','Ивенты с обратным отсчётом; коды сами уходят в архив после срока.','Проверка контрольной суммы при обновлении программы.']],
+  ['Инструменты',['Звери: подбор связки под вашу «Мою пачку».','Резервная копия данных во вкладке «Мои герои».','Адреса вида #hero-1081 и кнопка «Назад» между разделами.','Ивенты с обратным отсчётом; коды сами уходят в архив после срока.','Проверка контрольной суммы при обновлении программы.','Тиры, герои и коды обновляются сами, без нового exe.','Поиск по задаче: «безмолвие», «лечение», «снимает защиту» — ищет по тексту скиллов.','«Лучшие марши из моих героев» во вкладке «Моя пачка».','Напоминания к ивентам одним нажатием и уведомления Windows.']],
   ['Исправлено',['Калькулятор контр-пика советовал обратное: против пехоты — пехоту. Теперь против пехоты — стрелки, против райдеров — пехота, против стрелков — райдеры.','Список героев больше не пустой при запуске.','Вкладка «Моя пачка» снова показывает разбор состава.','Список дней рождения в альянсе снова отображается.','Коллаборация Dune идёт до 17.02.2027, а не до 16.12.']]]}
 };
 (function(){
@@ -872,3 +882,70 @@ const NEWS={
     else{try{localStorage.setItem(SEEN,cur);}catch(e){}}
   }
 })();
+
+
+/* ================= v1.9.1: удалённое обновление данных ================= */
+const REMOTE_URL='https://raw.githubusercontent.com/Rus12325/doomsday-guide/main/data/remote.json';
+function verGt(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;}
+function loadRemoteData(){
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null;
+  const to=setTimeout(function(){if(ctl)ctl.abort();},8000);
+  fetch(REMOTE_URL+'?t='+Date.now(),{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(r){return r.ok?r.json():null;}).then(function(o){
+    clearTimeout(to);
+    if(!o||!ddValidRemote(o)||o.ver<=DD_DATA_VER)return;
+    if(o.min_app&&verGt(o.min_app,APP_VERSION_FALLBACK))return; /* данные для более новой программы */
+    try{localStorage.setItem(DD_REMOTE_KEY,JSON.stringify(o));}catch(e){return;}
+    const d=String(o.ver);
+    showToast('Данные обновлены','Герои и коды от '+d.slice(6,8)+'.'+d.slice(4,6)+'.'+d.slice(0,4)+' готовы. Применятся при следующем запуске.');
+  }).catch(function(){clearTimeout(to);});
+}
+setTimeout(loadRemoteData,2500);
+
+
+/* ================= v1.9.1: лучшие марши из моих героев ================= */
+const MARCH_TIER={'S':6,'S-':5,'A':4,'B':3,'C':2,'D':1,'F':0,'NEW':3.5,'—':3};
+function bestMarches(){
+  const out=F$('sqSuggest');
+  const mine=Object.keys(myH).map(function(id){return {h:HERO_DATA.find(function(x){return x.id===+id;}),st:myH[id]||0};}).filter(function(x){return x.h;});
+  if(mine.length<2){out.innerHTML='<p class="sm mut">Добавьте хотя бы двух героев во вкладке «Мои герои» — тогда я смогу подобрать марши.</p>';return;}
+  const MODES=[['f','Поле (охота на врагов, соло-марши)'],['r','Сбор (атака на чужую базу)'],['g','Гарнизон (оборона базы)']];
+  const sc=function(x,m){const t=heroTier(x.h,m)[0];return (MARCH_TIER[t]!=null?MARCH_TIER[t]:3)+0.8*(x.st/16);};
+  const pairNote=function(a,b){return PAIRS.find(function(p){return (hIs(a,p.l)&&hIs(b,p.a))||(hIs(a,p.a)&&hIs(b,p.l));});};
+  let html='';
+  MODES.forEach(function(md){
+    let best=null;
+    mine.forEach(function(L){mine.forEach(function(A){
+      if(L===A)return;
+      const pn=pairNote(L.h,A.h);
+      const s=sc(L,md[0])+0.6*sc(A,md[0])+(pn?1.5:0)+(L.h.b===A.h.b?0.5:0);
+      if(!best||s>best.s)best={L:L,A:A,s:s,pn:pn};
+    });});
+    const L=best.L,A=best.A,tl=heroTier(L.h,md[0]),ta=heroTier(A.h,md[0]);
+    html+='<div class="hero"><div class="top"><span class="nm">'+fEsc(md[1])+'</span></div>'+
+      '<div class="meta">Лидер: <b>'+fEsc(L.h.n)+'</b> '+tierPill(tl[0])+(tl[1]?'<span class="mut sm"> общий тир</span>':'')+' · '+mhStageLabel(L.st)+'<br>Помощник: <b>'+fEsc(A.h.n)+'</b> '+tierPill(ta[0])+(ta[1]?'<span class="mut sm"> общий тир</span>':'')+' · '+mhStageLabel(A.st)+'</div>'+
+      '<div class="note">'+(best.pn?'Проверенная связка из справочника: '+fEsc(best.pn.w)+'. '+fEsc(best.pn.why):'Готовой связки из справочника нет — выбраны сильнейшие по тиру и прокачке.')+(L.h.b!==A.h.b?' Ветки разные ('+fEsc(L.h.b)+' и '+fEsc(A.h.b)+'): баффы помощника на лидера действуют хуже.':'')+'</div></div>';
+  });
+  const weak=mine.filter(function(x){return (MARCH_TIER[x.h.tier]||0)>=5&&x.st<8;}).sort(function(a,b){return MARCH_TIER[b.h.tier]-MARCH_TIER[a.h.tier];}).slice(0,3);
+  if(weak.length)html+='<p class="sm">💡 Сильные герои, которых стоит докачать: '+weak.map(function(x){return '<b>'+fEsc(x.h.n)+'</b> ('+mhStageLabel(x.st)+')';}).join(', ')+'.</p>';
+  out.innerHTML='<div class="grid g3">'+html.replace(/<p class="sm">[\s\S]*$/,'')+'</div>'+(html.match(/<p class="sm">[\s\S]*$/)||[''])[0];
+}
+if(F$('sqSuggestBtn'))F$('sqSuggestBtn').addEventListener('click',bestMarches);
+
+
+/* ================= v1.9.1: напоминания к ивентам и уведомления Windows ================= */
+function ddNotify(title,body){
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification(title,{body:body});}catch(e){}
+}
+function ddAskNotify(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}}
+document.addEventListener('click',function(e){
+  const b=e.target.closest('[data-remind]');if(!b)return;
+  const p=b.dataset.remind.split('|'),name=p[0],end=new Date(p[1]),lead=+p[2];
+  const at=new Date(end.getTime()-lead*60000);
+  if(at<=new Date()){showToast('Напоминания','Это время уже прошло — до конца меньше '+(lead>=1440?'суток':'3 часов')+'.');return;}
+  ddAskNotify();
+  plan.items=plan.items||[];
+  if(plan.items.some(function(x){return x.at===at.toISOString();})){showToast('Напоминания','Такое напоминание уже есть.');return;}
+  plan.items.push({id:'p'+Date.now(),name:'До конца «'+name+'» '+(lead>=1440?'сутки':'3 часа'),at:at.toISOString(),on:true});
+  plSave();plRender();
+  showToast('Напоминания','Напомню '+at.toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+', пока приложение открыто.');
+});
