@@ -17,7 +17,7 @@ function hIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
 function F$(id){return document.getElementById(id);}
 function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.8';}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.9';}
 
 /* ---- тосты ---- */
 let ddToastTimer=null;
@@ -327,7 +327,8 @@ function alOcrWords(data){
         return Math.abs(wc-ac)<=170;
       }).sort(function(u,v){return u.y0-v.y0;});
       const nm=names.map(function(w){return w.t;}).join(' ').trim();
-      out.push({n:nm||'???',pw:fmt(a.num),inc:!!nm,t:'Пехота',r:'Поле',rank:''});
+      const bb=names.length?{x0:Math.min.apply(null,names.map(function(w){return w.x0;})),y0:Math.min.apply(null,names.map(function(w){return w.y0;})),x1:Math.max.apply(null,names.map(function(w){return w.x1;})),y1:Math.max.apply(null,names.map(function(w){return w.y1;}))}:null;
+      out.push({n:nm||'???',pw:fmt(a.num),inc:!!nm,t:'Пехота',r:'Поле',rank:'',bb:bb});
     });
   });
   const seen={};
@@ -351,14 +352,56 @@ function alOcrRender(){
       +'<span class="mut sm">⚡</span><input class="fbInp alOcrP" value="'+fEsc(o.pw)+'" style="width:74px;margin:0" title="Мощность">'
       +'<select class="fbInp sel alOcrT" style="margin:0"><option'+(o.t==='Пехота'?' selected':'')+'>Пехота</option><option'+(o.t==='Стрелки'?' selected':'')+'>Стрелки</option><option'+(o.t==='Райдеры'?' selected':'')+'>Райдеры</option></select>'
       +'<select class="fbInp sel alOcrR" style="margin:0">'+['Поле','Гарнизон','Осадник'].map(function(x){return '<option'+(o.r===x?' selected':'')+'>'+x+'</option>';}).join('')+'</select>'
+      +(o.v&&o.v.length?'<select class="fbInp sel alOcrV" style="margin:0;max-width:160px" title="Другие варианты распознавания ника"><option value="">🔍 Варианты ('+o.v.length+')</option>'+o.v.map(function(v){return '<option>'+fEsc(v)+'</option>';}).join('')+'</select>':'')
       +(o.rank?'<span class="ftag t1">'+fEsc(o.rank)+'</span>':'');
     r.querySelector('.alOcrInc').addEventListener('change',function(e){o.inc=e.target.checked;r.classList.toggle('off',!o.inc);});
     r.querySelector('.alOcrN').addEventListener('input',function(e){o.n=e.target.value;});
     r.querySelector('.alOcrP').addEventListener('input',function(e){o.pw=e.target.value;});
     r.querySelector('.alOcrT').addEventListener('change',function(e){o.t=e.target.value;});
     r.querySelector('.alOcrR').addEventListener('change',function(e){o.r=e.target.value;});
+    const vs=r.querySelector('.alOcrV');
+    if(vs)vs.addEventListener('change',function(e){
+      if(!e.target.value)return;
+      o.n=e.target.value;
+      r.querySelector('.alOcrN').value=o.n;
+      e.target.value='';
+    });
     box.appendChild(r);
   });
+}
+let alOcrW=null;
+async function alOcrGetWorker(){
+  if(alOcrW)return alOcrW;
+  alOcrW=await window.Tesseract.createWorker('rus+eng');
+  return alOcrW;
+}
+async function alOcrVariants(worker,img,bb){
+  const pad=6,sc=3,out=[];
+  const cw=bb.x1-bb.x0+pad*2,ch=bb.y1-bb.y0+pad*2;
+  if(cw<12||ch<8)return out;
+  const cv=document.createElement('canvas');cv.width=Math.round(cw*sc);cv.height=Math.round(ch*sc);
+  const cx=cv.getContext('2d');
+  if(!cx)return out;
+  const modes=['plain','thr'];
+  for(let mi=0;mi<modes.length;mi++){
+    try{
+      cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+      cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+      cx.drawImage(img,bb.x0-pad,bb.y0-pad,cw,ch,0,0,cv.width,cv.height);
+      if(modes[mi]==='thr'){
+        const d=cx.getImageData(0,0,cv.width,cv.height);
+        for(let i=0;i<d.data.length;i+=4){
+          const v=(d.data[i]*0.299+d.data[i+1]*0.587+d.data[i+2]*0.114)>140?0:255;
+          d.data[i]=d.data[i+1]=d.data[i+2]=v;
+        }
+        cx.putImageData(d,0,0);
+      }
+      const r=await worker.recognize(cv.toDataURL('image/png'));
+      const t=(r.data.text||'').replace(/\s+/g,' ').trim().replace(/^[^A-Za-zА-Яа-яЁё0-9]+|[^A-Za-zА-Яа-яЁё0-9_]+$/g,'');
+      if(t&&t.length>=3&&out.indexOf(t)<0)out.push(t);
+    }catch(e){}
+  }
+  return out;
 }
 async function alOcrRun(files){
   const st=F$('alOcrStatus');
@@ -367,17 +410,35 @@ async function alOcrRun(files){
   try{
     st.textContent='Загружаю модуль распознавания (при первом запуске ~15 МБ)…';
     await alOcrLoadLib();
+    const worker=await alOcrGetWorker();
     let done=0;
     for(const f of arr){
       done++;
       st.textContent='Распознаю скриншот '+done+' из '+arr.length+'…';
       const url=await new Promise(function(res){const rd=new FileReader();rd.onload=function(){res(String(rd.result));};rd.readAsDataURL(f);});
-      const r=await window.Tesseract.recognize(url,'rus+eng',{logger:function(m){if(m.status==='recognizing text'&&m.progress)st.textContent='Распознаю '+done+' из '+arr.length+' — '+Math.round(m.progress*100)+'%';}});
-      const rows=(r.data&&r.data.words&&r.data.words.length)?alOcrWords(r.data):alOcrParse(r.data.text);
+      await worker.setParameters({tessedit_pageseg_mode:'3'});
+      const full=await worker.recognize(url);
+      const rows=(full.data&&full.data.words&&full.data.words.length)?alOcrWords(full.data):alOcrParse(full.data.text);
+      const img=await new Promise(function(res){const im=new Image();im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src=url;});
+      if(img){
+        await worker.setParameters({tessedit_pageseg_mode:'7'});
+        const total=rows.length;let vi=0;
+        for(const o of rows){
+          vi++;
+          if(o.bb){
+            st.textContent='Уточняю ники '+vi+' из '+total+'…';
+            try{
+              const v=await alOcrVariants(worker,img,o.bb);
+              o.v=v.filter(function(x){return x.toLowerCase()!==(o.n||'').toLowerCase();});
+            }catch(e){}
+          }
+        }
+        await worker.setParameters({tessedit_pageseg_mode:'3'});
+      }
       alOcrRows=alOcrRows.concat(rows);
     }
     alOcrDedupe();alOcrRender();
-    st.textContent='Распознано строк: '+alOcrRows.length+'. Проверьте ники и роли, затем нажмите «Добавить выбранных».';
+    st.textContent='Распознано строк: '+alOcrRows.length+'. У ников со значком 🔍 есть варианты распознавания — проверьте ники и роли, затем «Добавить выбранных».';
   }catch(e){
     st.textContent='';
     showToast('Альянс','Не получилось распознать: '+((e&&e.message)||'ошибка')+'. При первом использовании нужен интернет.');
@@ -1088,6 +1149,9 @@ function backupImport(file){
 
 /* ================= v1.9.5: окно «Что нового» ================= */
 const NEWS={
+'1.9.9':{title:'Версия 1.9.9',groups:[
+  ['Альянс',['Распознавание ников со символами: область каждого ника вырезается со скрина и дополнительно распознаётся крупным планом — под значком 🔍 появляются варианты, ник подставляется одним кликом.']],
+ ]},
  '1.9.8':{title:'Версия 1.9.8',groups:[
   ['Альянс',['Редактирование участников: кнопка ✏️ у игрока — ник, ветка, роль, день рождения и флаг «ведёт сборы» меняются прямо в списке.','В роль добавлено «Поле» (раньше были только Гарнизон и Осадник); по умолчанию новые игроки — «Поле».']]
  ]},'1.9.7':{title:'Версия 1.9.7',groups:[
