@@ -357,3 +357,5 @@ textarea.fbInp{min-height:110px;resize:vertical}
   .ocrrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 2px;border-bottom:1px solid var(--line)}
   .ocrrow.off{opacity:.45}
   .ocrrow input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
+
+  .aledit{flex-wrap:wrap;background:rgba(74,95,146,.12)}

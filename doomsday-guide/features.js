@@ -17,7 +17,7 @@ function hIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
 function F$(id){return document.getElementById(id);}
 function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.7';}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.8';}
 
 /* ---- тосты ---- */
 let ddToastTimer=null;
@@ -56,6 +56,7 @@ function tierPill(t){return '<span class="pill'+(t==='S'?' tS':'')+'">тир '+f
 
 /* ================= АЛЬЯНС ================= */
 let alliance=fLoad(FKEYS.al,[]);
+let alEdit=null;
 function alSave(){fSave(FKEYS.al,alliance);}
 function alBdShort(bd){
   if(!bd)return '—';
@@ -96,7 +97,7 @@ function alBdTick(now){
 function alSummary(){
   const cT={},cR={};let noBd=0;
   alliance.forEach(function(m){cT[m.t]=(cT[m.t]||0)+1;cR[m.r]=(cR[m.r]||0)+1;if(!m.bd)noBd++;});
-  const parts=['Пехота: <b>'+(cT['Пехота']||0)+'</b>','Стрелки: <b>'+(cT['Стрелки']||0)+'</b>','Райдеры: <b>'+(cT['Райдеры']||0)+'</b>','Гарнизон: <b>'+(cR['Гарнизон']||0)+'</b>','Осадник: <b>'+(cR['Осадник']||0)+'</b>'];
+  const parts=['Пехота: <b>'+(cT['Пехота']||0)+'</b>','Стрелки: <b>'+(cT['Стрелки']||0)+'</b>','Райдеры: <b>'+(cT['Райдеры']||0)+'</b>','Поле: <b>'+(cR['Поле']||0)+'</b>','Гарнизон: <b>'+(cR['Гарнизон']||0)+'</b>','Осадник: <b>'+(cR['Осадник']||0)+'</b>'];
   let s='<p class="sm">Всего: <b>'+alliance.length+'</b>. '+parts.map(function(x){return '<span class="pill">'+x+'</span>';}).join('')+'</p>';
   const ld=alliance.filter(function(m){return m.ld;});
   s+='<p class="sm">Ведут сборы: <b>'+ld.length+'</b>'+(ld.length?' ('+ld.map(function(m){return fEsc(m.n);}).join(', ')+')':'')+'.</p>';
@@ -120,10 +121,31 @@ function alRender(){
   if(!alliance.length){list.innerHTML='<p class="sm mut">Список участников пуст.</p>';return;}
   alliance.slice().sort(function(a,b){return a.n.localeCompare(b.n,'ru');}).forEach(function(m){
     const r=fEl('div','itemrow');
+    if(alEdit===m){
+      r.classList.add('aledit');
+      r.innerHTML='<input class="fbInp alE-n" value="'+fEsc(m.n)+'" style="width:120px;margin:0" title="Ник">'
+        +'<select class="fbInp sel alE-t" style="margin:0">'+['Пехота','Стрелки','Райдеры'].map(function(t){return '<option'+(m.t===t?' selected':'')+'>'+t+'</option>';}).join('')+'</select>'
+        +'<select class="fbInp sel alE-r" style="margin:0">'+['Поле','Гарнизон','Осадник'].map(function(x){return '<option'+(m.r===x?' selected':'')+'>'+x+'</option>';}).join('')+'</select>'
+        +'<input type="date" class="fbInp alE-bd" value="'+fEsc(m.bd||'')+'" style="width:145px;margin:0" title="День рождения">'
+        +'<label class="sm"><input type="checkbox" class="alE-ld"'+(m.ld?' checked':'')+'> ⚑</label>';
+      const ok=fEl('button','fbchip cur','✅');ok.title='Сохранить';
+      ok.addEventListener('click',function(){
+        const n=r.querySelector('.alE-n').value.trim();if(n)m.n=n;
+        m.t=r.querySelector('.alE-t').value;m.r=r.querySelector('.alE-r').value;
+        m.bd=r.querySelector('.alE-bd').value||'';m.ld=r.querySelector('.alE-ld').checked;
+        alEdit=null;alSave();alRender();showToast('Альянс','Сохранено: '+m.n);
+      });
+      const no=fEl('button','xdel','✖');no.title='Отмена';
+      no.addEventListener('click',function(){alEdit=null;alRender();});
+      r.appendChild(ok);r.appendChild(no);
+      list.appendChild(r);return;
+    }
     r.innerHTML='<b>'+fEsc(m.n)+(m.ld?' ⚑':'')+'</b><span class="ftag t2">'+fEsc(m.t)+'</span><span class="ftag t1">'+fEsc(m.r)+'</span>'+(m.pw?'<span class="mut sm">⚡ '+fEsc(m.pw)+'</span>':'')+'<span class="mut sm">🎂 '+alBdShort(m.bd)+'</span>';
+    const ed=fEl('button','xdel','✏️');ed.title='Редактировать';
+    ed.addEventListener('click',function(){alEdit=(alEdit===m)?null:m;alRender();});
     const del=fEl('button','xdel','🗑');del.title='Удалить';
-    del.addEventListener('click',function(){alliance=alliance.filter(function(x){return x!==m;});alSave();alRender();});
-    r.appendChild(del);
+    del.addEventListener('click',function(){if(alEdit===m)alEdit=null;alliance=alliance.filter(function(x){return x!==m;});alSave();alRender();});
+    r.appendChild(ed);r.appendChild(del);
     list.appendChild(r);
   });
 }
@@ -228,7 +250,7 @@ function alOcrParse(text){
     if(letters<2)return;
     const key=line.toLowerCase();
     if(seen[key])return;seen[key]=1;
-    out.push({n:line,pw:pw,rank:rank,t:'Пехота',r:'Гарнизон',inc:true});
+    out.push({n:line,pw:pw,rank:rank,t:'Пехота',r:'Поле',inc:true});
   });
   return out;
 }
@@ -305,7 +327,7 @@ function alOcrWords(data){
         return Math.abs(wc-ac)<=170;
       }).sort(function(u,v){return u.y0-v.y0;});
       const nm=names.map(function(w){return w.t;}).join(' ').trim();
-      out.push({n:nm||'???',pw:fmt(a.num),inc:!!nm,t:'Пехота',r:'Гарнизон',rank:''});
+      out.push({n:nm||'???',pw:fmt(a.num),inc:!!nm,t:'Пехота',r:'Поле',rank:''});
     });
   });
   const seen={};
@@ -328,7 +350,7 @@ function alOcrRender(){
       +'<input class="fbInp alOcrN" value="'+fEsc(o.n)+'" style="width:150px;margin:0" title="Ник">'
       +'<span class="mut sm">⚡</span><input class="fbInp alOcrP" value="'+fEsc(o.pw)+'" style="width:74px;margin:0" title="Мощность">'
       +'<select class="fbInp sel alOcrT" style="margin:0"><option'+(o.t==='Пехота'?' selected':'')+'>Пехота</option><option'+(o.t==='Стрелки'?' selected':'')+'>Стрелки</option><option'+(o.t==='Райдеры'?' selected':'')+'>Райдеры</option></select>'
-      +'<select class="fbInp sel alOcrR" style="margin:0"><option'+(o.r==='Гарнизон'?' selected':'')+'>Гарнизон</option><option'+(o.r==='Осадник'?' selected':'')+'>Осадник</option></select>'
+      +'<select class="fbInp sel alOcrR" style="margin:0">'+['Поле','Гарнизон','Осадник'].map(function(x){return '<option'+(o.r===x?' selected':'')+'>'+x+'</option>';}).join('')+'</select>'
       +(o.rank?'<span class="ftag t1">'+fEsc(o.rank)+'</span>':'');
     r.querySelector('.alOcrInc').addEventListener('change',function(e){o.inc=e.target.checked;r.classList.toggle('off',!o.inc);});
     r.querySelector('.alOcrN').addEventListener('input',function(e){o.n=e.target.value;});
@@ -1066,7 +1088,9 @@ function backupImport(file){
 
 /* ================= v1.9.5: окно «Что нового» ================= */
 const NEWS={
- '1.9.7':{title:'Версия 1.9.7',groups:[
+ '1.9.8':{title:'Версия 1.9.8',groups:[
+  ['Альянс',['Редактирование участников: кнопка ✏️ у игрока — ник, ветка, роль, день рождения и флаг «ведёт сборы» меняются прямо в списке.','В роль добавлено «Поле» (раньше были только Гарнизон и Осадник); по умолчанию новые игроки — «Поле».']]
+ ]},'1.9.7':{title:'Версия 1.9.7',groups:[
   ['Альянс',['Распознавание скриншотов переделано под вид из игры: ник на строке выше «Мощь», скрины в 2-3 колонки — ник и мощность теперь сопоставляются по позиции.','Мощность распознаётся надёжно; ники с декоративными символами могут исказиться — правятся в таблице перед добавлением.']]
  ]},'1.9.6':{title:'Версия 1.9.6',groups:[
   ['Альянс',['Участники добавляются по скриншоту: вкладка «Состав альянса» → кнопка «📷 Со скриншота».','Распознаются ник и мощность (⚡); ветку войск и роль (гарнизон/осадник) отметьте вручную перед добавлением.','Можно вставить скриншот из буфера (Ctrl+V) и выбрать несколько файлов за раз. Ник существующего игрока обновляется, а не дублируется.']]
