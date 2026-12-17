@@ -17,7 +17,7 @@ function hIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
 function F$(id){return document.getElementById(id);}
 function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.6';}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.7';}
 
 /* ---- тосты ---- */
 let ddToastTimer=null;
@@ -238,6 +238,87 @@ function alOcrDedupe(){
     if(seen[k])return false;seen[k]=1;return true;
   });
 }
+/* Разбор по словам с координатами (bbox): в игре ник на строке выше «Мощь N,N,N.NNN»,
+   скрин может быть в 2-3 колонки — сопоставляем ник и мощность по позиции. */
+function alOcrWords(data){
+  const words=(data.words||[]).map(function(w){return {t:(w.text||'').trim(),x0:w.bbox.x0,x1:w.bbox.x1,y0:w.bbox.y0,y1:w.bbox.y1};}).filter(function(w){return w.t;});
+  const MIGHT_RE=/^\d{1,3}(?:[.,]\d{3}){1,}$/;
+  function letters(t){return (t.replace(/[^A-Za-zА-Яа-яЁё]/g,'')||'').length;}
+  function isName(w){
+    if(w.t.length<4)return false;
+    if(letters(w.t)<4)return false;
+    if(/^[0-9.,%()/\\[\]-]+$/.test(w.t))return false;
+    if(/сети|назад|онлайн|был|мощ/i.test(w.t))return false;
+    return true;
+  }
+  const anchors=[];const usedNum={};
+  words.forEach(function(w,i){
+    if(!/^мощ/i.test(w.t)||w.t.length>7)return;
+    const cands=words.filter(function(n){
+      return n!==w&&Math.abs(n.y0-w.y0)<=18&&n.x0>=w.x1-5&&n.x0<=w.x1+180;
+    }).sort(function(a,b){return a.x0-b.x0;});
+    for(let j=0;j<cands.length;j++){
+      const c=cands[j].t.replace(/[^\d.,]/g,'');
+      if(MIGHT_RE.test(c)||/^\d{4,9}$/.test(cands[j].t)){
+        anchors.push({x0:w.x0,x1:w.x1,y0:w.y0,num:MIGHT_RE.test(c)?c:cands[j].t});
+        usedNum[words.indexOf(cands[j])]=1;
+        break;
+      }
+    }
+  });
+  words.forEach(function(w,i){
+    if(usedNum[i])return;
+    if(MIGHT_RE.test(w.t.replace(/\s/g,''))){
+      const near=anchors.some(function(a){return Math.abs(a.y0-w.y0)<=26&&a.x0<w.x0&&w.x0-a.x1<180;});
+      if(!near)anchors.push({x0:w.x0,x1:w.x1,y0:w.y0,num:w.t.replace(/\s/g,'')});
+    }
+  });
+  if(!anchors.length)return [];
+  anchors.sort(function(a,b){return a.y0-b.y0||a.x0-b.x0;});
+  const rowsA=[];
+  anchors.forEach(function(a){
+    const r=rowsA.find(function(r){return Math.abs(r[0].y0-a.y0)<26;});
+    if(r)r.push(a);else rowsA.push([a]);
+  });
+  rowsA.forEach(function(r){r.sort(function(a,b){return a.x0-b.x0;});});
+  const xs=anchors.map(function(a){return a.x0;}).sort(function(a,b){return a-b;});
+  const colBounds=[];
+  xs.forEach(function(x){
+    const c=colBounds[colBounds.length-1];
+    if(!c||x-c[1]>120)colBounds.push([x,x]);else c[1]=Math.max(c[1],x);
+  });
+  function colOf(x){
+    for(let i=0;i<colBounds.length;i++){const c=colBounds[i];if(x>=c[0]-80&&x<=c[1]+80)return i;}
+    return colBounds.length-1;
+  }
+  const out=[];const prevY={};
+  rowsA.forEach(function(row){
+    row.forEach(function(a){
+      const ci=colOf(a.x0), prev=prevY[ci];
+      prevY[ci]=a.y0;
+      const names=words.filter(function(w){
+        if(!isName(w))return false;
+        if(w.y0>=a.y0)return false;
+        if(a.y0-w.y0>90)return false;
+        if(prev!==undefined&&w.y0<=prev+40)return false;
+        const wc=(w.x0+w.x1)/2, ac=(a.x0+a.x1)/2;
+        return Math.abs(wc-ac)<=170;
+      }).sort(function(u,v){return u.y0-v.y0;});
+      const nm=names.map(function(w){return w.t;}).join(' ').trim();
+      out.push({n:nm||'???',pw:fmt(a.num),inc:!!nm,t:'Пехота',r:'Гарнизон',rank:''});
+    });
+  });
+  const seen={};
+  return out.filter(function(o){const k=(o.n||'').toLowerCase();if(seen[k])return false;seen[k]=1;return true;});
+  function fmt(s){
+    s=String(s||'').replace(/[^\d]/g,'');
+    if(!s)return '';
+    const v=parseInt(s,10);
+    if(!isFinite(v)||v<100)return '';
+    if(v>=1e6){const m=Math.round(v/1e5)/10;return (m%1?m.toFixed(1):String(Math.round(m)))+'M';}
+    return String(v);
+  }
+}
 function alOcrRender(){
   const box=F$('alOcrRows');box.innerHTML='';
   if(!alOcrRows.length){box.innerHTML='<p class="sm mut">Пока ничего не распознано.</p>';return;}
@@ -270,7 +351,8 @@ async function alOcrRun(files){
       st.textContent='Распознаю скриншот '+done+' из '+arr.length+'…';
       const url=await new Promise(function(res){const rd=new FileReader();rd.onload=function(){res(String(rd.result));};rd.readAsDataURL(f);});
       const r=await window.Tesseract.recognize(url,'rus+eng',{logger:function(m){if(m.status==='recognizing text'&&m.progress)st.textContent='Распознаю '+done+' из '+arr.length+' — '+Math.round(m.progress*100)+'%';}});
-      alOcrRows=alOcrRows.concat(alOcrParse(r.data.text));
+      const rows=(r.data&&r.data.words&&r.data.words.length)?alOcrWords(r.data):alOcrParse(r.data.text);
+      alOcrRows=alOcrRows.concat(rows);
     }
     alOcrDedupe();alOcrRender();
     st.textContent='Распознано строк: '+alOcrRows.length+'. Проверьте ники и роли, затем нажмите «Добавить выбранных».';
@@ -984,7 +1066,9 @@ function backupImport(file){
 
 /* ================= v1.9.5: окно «Что нового» ================= */
 const NEWS={
- '1.9.6':{title:'Версия 1.9.6',groups:[
+ '1.9.7':{title:'Версия 1.9.7',groups:[
+  ['Альянс',['Распознавание скриншотов переделано под вид из игры: ник на строке выше «Мощь», скрины в 2-3 колонки — ник и мощность теперь сопоставляются по позиции.','Мощность распознаётся надёжно; ники с декоративными символами могут исказиться — правятся в таблице перед добавлением.']]
+ ]},'1.9.6':{title:'Версия 1.9.6',groups:[
   ['Альянс',['Участники добавляются по скриншоту: вкладка «Состав альянса» → кнопка «📷 Со скриншота».','Распознаются ник и мощность (⚡); ветку войск и роль (гарнизон/осадник) отметьте вручную перед добавлением.','Можно вставить скриншот из буфера (Ctrl+V) и выбрать несколько файлов за раз. Ник существующего игрока обновляется, а не дублируется.']]
  ]},'1.9.5':{title:'Версия 1.9.5',groups:[
   ['Новый вид',['Меню слева (на телефоне — нижняя панель и кнопка «Меню»), разделы собраны по смыслу.','Новая тема оформления; светлая тема тоже обновлена.']],
