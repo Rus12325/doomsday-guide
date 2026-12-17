@@ -2,7 +2,7 @@
 /* Трекер героев, Моя пачка, Сравнение, Дневник рейдов, Викторина,
    Напоминания (планировщик ивентов), Альянс, FAQ, экспорт, Ctrl+F, тосты */
 
-const FKEYS={mh:'ddMyHeroes',sq:'ddSquad',di:'ddDiary',al:'ddAlliance',pl:'ddPlan',qz:'ddQuizBest',fs:'ddFont'};
+const FKEYS={mh:'ddMyHeroes',sq:'ddSquad',di:'ddDiary',al:'ddAlliance',alEv:'ddAlEvents',pl:'ddPlan',qz:'ddQuizBest',fs:'ddFont'};
 function fLoad(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
 function fSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 /* Имя из связок может быть коротким («Тандер», «Виктор») — ищем точное, затем по первому слову */
@@ -17,7 +17,7 @@ function hIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
 function F$(id){return document.getElementById(id);}
 function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.9';}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.10';}
 
 /* ---- тосты ---- */
 let ddToastTimer=null;
@@ -56,8 +56,102 @@ function tierPill(t){return '<span class="pill'+(t==='S'?' tS':'')+'">тир '+f
 
 /* ================= АЛЬЯНС ================= */
 let alliance=fLoad(FKEYS.al,[]);
+let alEvents=fLoad(FKEYS.alEv,['Антпед','Помпеи','Запретная зона','Био-безумие','Поиск зверя']);
+let alEvSel='';
 let alEdit=null;
 function alSave(){fSave(FKEYS.al,alliance);}
+function alEvSave(){fSave(FKEYS.alEv,alEvents);}
+function alEvNum(v){
+  const t=String(v==null?'':v).replace(/\s+/g,'').toUpperCase();
+  const m=t.match(/^([0-9.,]+)([KMB])?$/);
+  if(!m)return null;
+  let num=m[1];
+  if(num.indexOf(',')>=0){
+    /* 12,345 и 1,234,567 — разделители тысяч; 3,2K — десятичная запятая */
+    if(/^\d{1,3}(,\d{3})+$/.test(num))num=num.replace(/,/g,'');
+    else num=num.replace(/,/g,'.');
+  }
+  const n=parseFloat(num);
+  if(!isFinite(n))return null;
+  return Math.round(n*(m[2]==='K'?1e3:m[2]==='M'?1e6:m[2]==='B'?1e9:1));
+}
+function alEvFmt(n){
+  const f=function(d){return String(parseFloat((n/d).toFixed(2)));};
+  if(n>=1e9)return f(1e9)+'B';
+  if(n>=1e6)return f(1e6)+'M';
+  if(n>=1e4)return f(1e3)+'K';
+  return String(n);
+}
+function alEvCur(){if(alEvents.indexOf(alEvSel)<0)alEvSel=alEvents[0]||'';return alEvSel;}
+function alEvSet(m,ev,val){
+  if(!m.ev)m.ev={};
+  if(val==null||String(val).trim()==='')delete m.ev[ev];
+  else m.ev[ev]=String(val).trim();
+  alSave();
+}
+function alEvAdd(name){
+  name=String(name||'').trim();
+  if(!name)return;
+  if(alEvents.some(function(x){return x.toLowerCase()===name.toLowerCase();})){showToast('Альянс','Такой ивент уже есть.');return;}
+  alEvents.push(name);alEvSel=name;alEvSave();alRender();
+}
+function alEvDel(name){
+  if(!confirm('Удалить ивент «'+name+'» и все его результаты?'))return;
+  alEvents=alEvents.filter(function(x){return x!==name;});
+  alliance.forEach(function(m){if(m.ev)delete m.ev[name];});
+  if(alEvSel===name)alEvSel='';
+  alEvSave();alSave();alRender();
+}
+function alEvClear(){
+  const ev=alEvCur();if(!ev)return;
+  if(!confirm('Очистить все результаты ивента «'+ev+'»?'))return;
+  alliance.forEach(function(m){if(m.ev)delete m.ev[ev];});
+  alSave();alRender();
+}
+function alEvRender(){
+  const bar=F$('alEvBar'),tbl=F$('alEvTable');
+  if(!bar||!tbl)return;
+  alEvCur();
+  bar.innerHTML=alEvents.map(function(ev){return '<span class="fbchip'+(ev===alEvSel?' cur':'')+'" data-ev="'+fEsc(ev)+'" title="Показать результаты ивента">'+fEsc(ev)+'</span>';}).join('')
+    +(alEvSel?'<span class="fbchip xdel" data-evdel="1" title="Удалить выбранный ивент и его результаты">🗑</span><span class="fbchip" data-evclear="1" title="Очистить очки выбранного ивента">🧹</span>':'')
+    +'<input id="alEvNew" class="fbInp" style="width:150px;margin:0" placeholder="Новый ивент">'
+    +'<button class="fbchip cur" data-evadd="1" title="Добавить ивент">➕</button>';
+  [].forEach.call(bar.querySelectorAll('[data-ev]'),function(el){el.addEventListener('click',function(){alEvSel=el.getAttribute('data-ev');alRender();});});
+  const delB=bar.querySelector('[data-evdel]');if(delB)delB.addEventListener('click',function(){if(alEvSel)alEvDel(alEvSel);});
+  const clrB=bar.querySelector('[data-evclear]');if(clrB)clrB.addEventListener('click',alEvClear);
+  const addB=bar.querySelector('[data-evadd]');if(addB)addB.addEventListener('click',function(){const nw=F$('alEvNew');alEvAdd(nw?nw.value:'');});
+  const nw=bar.querySelector('#alEvNew');if(nw)nw.addEventListener('keydown',function(e){if(e.key==='Enter')alEvAdd(nw.value);});
+  if(!alEvSel){tbl.innerHTML='<p class="sm mut">Добавь ивент (например «Антпед»), чтобы записывать результаты участников.</p>';return;}
+  if(!alliance.length){tbl.innerHTML='<p class="sm mut">Сначала добавь участников в список ниже.</p>';return;}
+  const rows=alliance.map(function(m){return {m:m,v:m.ev&&m.ev[alEvSel]!=null?String(m.ev[alEvSel]):'',num:alEvNum(m.ev&&m.ev[alEvSel])};});
+  rows.sort(function(a,b){
+    if(a.num==null&&b.num==null)return a.m.n.localeCompare(b.m.n,'ru');
+    if(a.num==null)return 1;
+    if(b.num==null)return -1;
+    return b.num-a.num||a.m.n.localeCompare(b.m.n,'ru');
+  });
+  const medals=['🥇','🥈','🥉'];
+  const withNum=rows.filter(function(r){return r.num!=null;});
+  const sum=withNum.reduce(function(s,r){return s+r.num;},0);
+  let h='<div class="itemrow" style="font-weight:600"><span>Участник</span><span>Результат: '+fEsc(alEvSel)+'</span></div>';
+  rows.forEach(function(r,i){
+    h+='<div class="itemrow">'
+      +'<span>'+(r.num!=null?(medals[i]||('<span class="mut sm">'+(i+1)+'.</span>')):'<span class="mut sm">—</span>')+' <b>'+fEsc(r.m.n)+'</b></span>'
+      +'<input class="fbInp alEv-v" value="'+fEsc(r.v)+'" inputmode="decimal" style="width:130px;margin:0" placeholder="—">'
+      +'</div>';
+  });
+  h+='<p class="sm mut">С результатом: '+withNum.length+' из '+alliance.length+'. Сумма: '+(withNum.length?alEvFmt(sum):'—')+(withNum.length>1?' (средний '+alEvFmt(Math.round(sum/withNum.length))+')':'')+'. Можно вводить 12345, 12.5K или 3.2M.</p>';
+  tbl.innerHTML=h;
+  [].forEach.call(tbl.querySelectorAll('.alEv-v'),function(inp,i){
+    inp.addEventListener('change',function(){
+      const m=rows[i].m;
+      alEvSet(m,alEvSel,inp.value);
+      const bad=inp.value.trim()&&alEvNum(inp.value)==null;
+      alRender();
+      if(bad)showToast('Альянс','Не похоже на число. Можно так: 12345, 12.5K, 3.2M');
+    });
+  });
+}
 function alBdShort(bd){
   if(!bd)return '—';
   const p=String(bd).split('-');
@@ -107,6 +201,7 @@ function alSummary(){
   return s;
 }
 function alRender(){
+  alEvRender();
   F$('alSummary').innerHTML=alliance.length?alSummary():'<p class="sm mut">Пока пусто. Добавь первого игрока.</p>';
   const bd=F$('alBdList');bd.innerHTML='';
   const up=alUpcoming(new Date(),90);
@@ -140,7 +235,8 @@ function alRender(){
       r.appendChild(ok);r.appendChild(no);
       list.appendChild(r);return;
     }
-    r.innerHTML='<b>'+fEsc(m.n)+(m.ld?' ⚑':'')+'</b><span class="ftag t2">'+fEsc(m.t)+'</span><span class="ftag t1">'+fEsc(m.r)+'</span>'+(m.pw?'<span class="mut sm">⚡ '+fEsc(m.pw)+'</span>':'')+'<span class="mut sm">🎂 '+alBdShort(m.bd)+'</span>';
+    const evsc=(alEvSel&&m.ev&&m.ev[alEvSel]!=null)?'<span class="ftag">🏆 '+fEsc(m.ev[alEvSel])+'</span>':'';
+    r.innerHTML='<b>'+fEsc(m.n)+(m.ld?' ⚑':'')+'</b><span class="ftag t2">'+fEsc(m.t)+'</span><span class="ftag t1">'+fEsc(m.r)+'</span>'+evsc+(m.pw?'<span class="mut sm">⚡ '+fEsc(m.pw)+'</span>':'')+'<span class="mut sm">🎂 '+alBdShort(m.bd)+'</span>';
     const ed=fEl('button','xdel','✏️');ed.title='Редактировать';
     ed.addEventListener('click',function(){alEdit=(alEdit===m)?null:m;alRender();});
     const del=fEl('button','xdel','🗑');del.title='Удалить';
@@ -172,7 +268,7 @@ function alInit(){
       try{
         const arr=JSON.parse(String(rd.result));
         if(!Array.isArray(arr))throw new Error('не массив');
-        alliance=arr.filter(function(m){return m&&m.n;}).map(function(m){return {n:String(m.n),t:m.t||'Пехота',r:m.r||'Гарнизон',bd:m.bd||''};});
+        alliance=arr.filter(function(m){return m&&m.n;}).map(function(m){return {n:String(m.n),t:m.t||'Пехота',r:m.r||'Гарнизон',bd:m.bd||'',ev:m.ev&&typeof m.ev==='object'?m.ev:{}};});
         alSave();alRender();showToast('Альянс','Загружено игроков: '+alliance.length);
       }catch(err){showToast('Альянс','Файл не похож на экспорт альянса.');}
     };
@@ -1149,6 +1245,9 @@ function backupImport(file){
 
 /* ================= v1.9.5: окно «Что нового» ================= */
 const NEWS={
+'1.9.10':{title:'Версия 1.9.10',groups:[
+  ['Альянс',['Результаты ивентов вшиты в таблицу участников: свой список ивентов (Антпед, Помпеи, Запретная зона, Био-безумие, Поиск зверя и любые свои), очки по выбранному ивенту, места 🥇🥈🥉, сумма и среднее, значок 🏆 у участника.']],
+ ]},
 '1.9.9':{title:'Версия 1.9.9',groups:[
   ['Альянс',['Распознавание ников со символами: область каждого ника вырезается со скрина и дополнительно распознаётся крупным планом — под значком 🔍 появляются варианты, ник подставляется одним кликом.']],
  ]},
