@@ -917,6 +917,8 @@
     <div class="frow">
       <button id="alExport" class="fbchip" title="Скачать список файлом">⬇️ Экспорт</button>
       <button id="alImportBtn" class="fbchip" title="Загрузить из файла">⬆️ Импорт</button>
+      <button id="alOcrBtn" class="fbchip" title="Распознать участников со скриншотов списка альянса">📷 Со скриншота</button>
+      <input id="alOcrFiles" type="file" accept="image/*" multiple style="display:none">
       <input id="alImport" type="file" accept=".json" style="display:none">
     </div>
     <div id="alSummary"></div>
@@ -1077,6 +1079,17 @@
 </div>
 
 <div class="modal" id="heroModal"><div class="modal-card" id="heroModalCard"></div></div>
+<div class="modal" id="alOcrModal"><div class="modal-card">
+  <button id="alOcrClose" class="xbtn" aria-label="Закрыть">×</button>
+  <h2>📷 Участники со скриншота</h2>
+  <p class="sm mut">Сделайте скриншоты списка участников в игре (профиль альянса → вкладка «Участники») и выберите их здесь. Можно вставить картинку из буфера — Ctrl+V. При первом запуске скачивается модуль распознавания (~15 МБ), дальше он берётся из кэша. <b>Проверьте ники и роли</b> — распознавание может ошибаться; мощность подставляется, роли проставьте вручную.</p>
+  <div id="alOcrStatus" class="sm"></div>
+  <div id="alOcrRows"></div>
+  <div class="frow" style="margin-top:12px">
+    <button id="alOcrAdd" class="fbchip cur">➕ Добавить выбранных</button>
+    <button id="alOcrMore" class="fbchip">📷 Ещё скриншоты</button>
+  </div>
+</div></div>
 <div class="modal" id="searchModal"><div class="modal-card" id="searchCard">
   <button class="mclose" id="searchClose">✕</button>
   <h3 style="margin-top:0">Поиск по справочнику</h3>

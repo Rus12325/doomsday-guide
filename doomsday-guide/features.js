@@ -17,7 +17,7 @@ function hIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
 function F$(id){return document.getElementById(id);}
 function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.5';}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.6';}
 
 /* ---- тосты ---- */
 let ddToastTimer=null;
@@ -120,7 +120,7 @@ function alRender(){
   if(!alliance.length){list.innerHTML='<p class="sm mut">Список участников пуст.</p>';return;}
   alliance.slice().sort(function(a,b){return a.n.localeCompare(b.n,'ru');}).forEach(function(m){
     const r=fEl('div','itemrow');
-    r.innerHTML='<b>'+fEsc(m.n)+(m.ld?' ⚑':'')+'</b><span class="ftag t2">'+fEsc(m.t)+'</span><span class="ftag t1">'+fEsc(m.r)+'</span><span class="mut sm">🎂 '+alBdShort(m.bd)+'</span>';
+    r.innerHTML='<b>'+fEsc(m.n)+(m.ld?' ⚑':'')+'</b><span class="ftag t2">'+fEsc(m.t)+'</span><span class="ftag t1">'+fEsc(m.r)+'</span>'+(m.pw?'<span class="mut sm">⚡ '+fEsc(m.pw)+'</span>':'')+'<span class="mut sm">🎂 '+alBdShort(m.bd)+'</span>';
     const del=fEl('button','xdel','🗑');del.title='Удалить';
     del.addEventListener('click',function(){alliance=alliance.filter(function(x){return x!==m;});alSave();alRender();});
     r.appendChild(del);
@@ -157,7 +157,142 @@ function alInit(){
     rd.readAsText(f,'utf-8');
     e.target.value='';
   });
+  const ocrBtn=F$('alOcrBtn');
+  if(ocrBtn){
+    ocrBtn.addEventListener('click',function(){F$('alOcrModal').classList.add('on');F$('alOcrStatus').textContent='';F$('alOcrFiles').click();});
+    F$('alOcrFiles').addEventListener('change',function(e){alOcrRun(e.target.files);e.target.value='';});
+    F$('alOcrMore').addEventListener('click',function(){F$('alOcrFiles').click();});
+    F$('alOcrClose').addEventListener('click',function(){F$('alOcrModal').classList.remove('on');});
+    F$('alOcrAdd').addEventListener('click',alOcrAddSelected);
+    F$('alOcrModal').addEventListener('click',function(e){if(e.target.id==='alOcrModal')F$('alOcrModal').classList.remove('on');});
+    document.addEventListener('paste',function(e){
+      if(!F$('alOcrModal').classList.contains('on'))return;
+      const items=(e.clipboardData||{}).items||[];
+      const imgs=[].slice.call(items).filter(function(i){return /^image\//.test(i.type);}).map(function(i){return i.getAsFile();});
+      if(imgs.length)alOcrRun(imgs);
+    });
+  }
   alRender();
+}
+
+/* ================= АЛЬЯНС: OCR СО СКРИНШОТОВ ================= */
+let alOcrRows=[];
+function alOcrLoadLib(){
+  return new Promise(function(res,rej){
+    if(window.Tesseract){res();return;}
+    let done=false;
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload=function(){if(!done){done=true;res();}};
+    s.onerror=function(){if(!done){done=true;rej(new Error('нет связи с CDN'));}};
+    document.head.appendChild(s);
+    setTimeout(function(){if(!done){done=true;rej(new Error('таймаут загрузки OCR'));}},60000);
+  });
+}
+function alOcrParseMight(tok){
+  if(!tok)return '';
+  let s=String(tok).toUpperCase().replace(/М/g,'M').replace(/К/g,'K').replace(/\s+/g,'');
+  const suf=(s.match(/(M|K)$/)||['',''])[1];if(suf)s=s.slice(0,-1);
+  if(!/^\d+(?:[.,]\d+)*$/.test(s))return '';
+  const parts=s.split(/[.,]/);let v;
+  if(parts.length>2)v=parseInt(parts.join(''),10);
+  else if(parts.length===2&&parts[1].length===3&&!suf)v=parseInt(parts[0]+parts[1],10);
+  else v=parseFloat(s.replace(',','.'));
+  if(suf==='M')v*=1e6;else if(suf==='K')v*=1e3;
+  if(!isFinite(v)||v<100)return '';
+  if(v>=1e6){const m=Math.round(v/1e5)/10;return (m%1?m.toFixed(1):String(Math.round(m)))+'M';}
+  return String(Math.round(v));
+}
+function alOcrParse(text){
+  const out=[],seen={};
+  const STOP=/^(участник|мощность|сила|онлайн|ранг|вклад|профиль|назад|альянс|игрок|имя|должность|событие|чат|пожертвовани|очк|страниц|всего|лидер|офицер|рекрут|сотрудни)/i;
+  String(text||'').split(/\r?\n/).forEach(function(raw){
+    let line=raw.replace(/[\u00A0]/g,' ').replace(/\s+/g,' ').trim();
+    if(line.length<3)return;
+    line=line.replace(/^\d{1,3}[.)]?\s+/,'');
+    let rank='';
+    const rm=line.match(/\bR([1-5])\b\s*/i);
+    if(rm){rank='R'+rm[1];line=line.replace(rm[0],'').trim();}
+    const mm=line.match(/((?:\d{1,3}(?:[ ,.]\d{3})+|\d+(?:[.,]\d+)?)[\s]*[МMKК]?)\s*$/);
+    let pw='';
+    if(mm){
+      const pre=line.slice(0,mm.index);
+      const p=alOcrParseMight(mm[1]);
+      const hasSuffix=/[МMKК]\s*$/i.test(mm[1].trim());
+      const hasSep=/[ ,.]\d/.test(mm[1]);
+      if(p&&(pre===''||/\s$/.test(pre)||hasSuffix||hasSep)){pw=p;line=pre.trim();}
+    }
+    line=line.replace(/^[|•·\-–—:\s]+/,'').replace(/[|,;:.]+$/,'').trim();
+    if(!line||line.length>24||STOP.test(line))return;
+    const letters=(line.match(/[A-Za-zА-Яа-яЁё]/g)||[]).length;
+    if(letters<2)return;
+    const key=line.toLowerCase();
+    if(seen[key])return;seen[key]=1;
+    out.push({n:line,pw:pw,rank:rank,t:'Пехота',r:'Гарнизон',inc:true});
+  });
+  return out;
+}
+function alOcrDedupe(){
+  const seen={};alOcrRows=alOcrRows.filter(function(o){
+    const k=(o.n||'').toLowerCase();
+    if(seen[k])return false;seen[k]=1;return true;
+  });
+}
+function alOcrRender(){
+  const box=F$('alOcrRows');box.innerHTML='';
+  if(!alOcrRows.length){box.innerHTML='<p class="sm mut">Пока ничего не распознано.</p>';return;}
+  alOcrRows.forEach(function(o){
+    const r=fEl('div','ocrrow'+(o.inc?'':' off'));
+    r.innerHTML='<input type="checkbox" class="alOcrInc"'+(o.inc?' checked':'')+'>'
+      +'<input class="fbInp alOcrN" value="'+fEsc(o.n)+'" style="width:150px;margin:0" title="Ник">'
+      +'<span class="mut sm">⚡</span><input class="fbInp alOcrP" value="'+fEsc(o.pw)+'" style="width:74px;margin:0" title="Мощность">'
+      +'<select class="fbInp sel alOcrT" style="margin:0"><option'+(o.t==='Пехота'?' selected':'')+'>Пехота</option><option'+(o.t==='Стрелки'?' selected':'')+'>Стрелки</option><option'+(o.t==='Райдеры'?' selected':'')+'>Райдеры</option></select>'
+      +'<select class="fbInp sel alOcrR" style="margin:0"><option'+(o.r==='Гарнизон'?' selected':'')+'>Гарнизон</option><option'+(o.r==='Осадник'?' selected':'')+'>Осадник</option></select>'
+      +(o.rank?'<span class="ftag t1">'+fEsc(o.rank)+'</span>':'');
+    r.querySelector('.alOcrInc').addEventListener('change',function(e){o.inc=e.target.checked;r.classList.toggle('off',!o.inc);});
+    r.querySelector('.alOcrN').addEventListener('input',function(e){o.n=e.target.value;});
+    r.querySelector('.alOcrP').addEventListener('input',function(e){o.pw=e.target.value;});
+    r.querySelector('.alOcrT').addEventListener('change',function(e){o.t=e.target.value;});
+    r.querySelector('.alOcrR').addEventListener('change',function(e){o.r=e.target.value;});
+    box.appendChild(r);
+  });
+}
+async function alOcrRun(files){
+  const st=F$('alOcrStatus');
+  const arr=[].slice.call(files||[]).filter(function(f){return /^image\//.test(f.type);});
+  if(!arr.length){showToast('Альянс','Выберите скриншоты (PNG/JPG).');return;}
+  try{
+    st.textContent='Загружаю модуль распознавания (при первом запуске ~15 МБ)…';
+    await alOcrLoadLib();
+    let done=0;
+    for(const f of arr){
+      done++;
+      st.textContent='Распознаю скриншот '+done+' из '+arr.length+'…';
+      const url=await new Promise(function(res){const rd=new FileReader();rd.onload=function(){res(String(rd.result));};rd.readAsDataURL(f);});
+      const r=await window.Tesseract.recognize(url,'rus+eng',{logger:function(m){if(m.status==='recognizing text'&&m.progress)st.textContent='Распознаю '+done+' из '+arr.length+' — '+Math.round(m.progress*100)+'%';}});
+      alOcrRows=alOcrRows.concat(alOcrParse(r.data.text));
+    }
+    alOcrDedupe();alOcrRender();
+    st.textContent='Распознано строк: '+alOcrRows.length+'. Проверьте ники и роли, затем нажмите «Добавить выбранных».';
+  }catch(e){
+    st.textContent='';
+    showToast('Альянс','Не получилось распознать: '+((e&&e.message)||'ошибка')+'. При первом использовании нужен интернет.');
+  }
+}
+function alOcrAddSelected(){
+  let add=0,upd=0;
+  alOcrRows.forEach(function(o){
+    if(!o.inc)return;
+    const n=(o.n||'').trim();if(!n)return;
+    const ex=alliance.find(function(m){return m.n.toLowerCase()===n.toLowerCase();});
+    if(ex){if(o.pw)ex.pw=o.pw;ex.t=o.t;ex.r=o.r;upd++;}
+    else{alliance.push({n:n,t:o.t,r:o.r,bd:'',ld:false,pw:o.pw||''});add++;}
+  });
+  alSave();alRender();
+  alOcrRows=alOcrRows.filter(function(o){return !o.inc;});
+  alOcrRender();
+  F$('alOcrModal').classList.remove('on');
+  showToast('Альянс','Добавлено: '+add+', обновлено: '+upd+'.');
 }
 
 /* ================= ТРЕКЕР ГЕРОЕВ ================= */
@@ -849,7 +984,9 @@ function backupImport(file){
 
 /* ================= v1.9.5: окно «Что нового» ================= */
 const NEWS={
- '1.9.5':{title:'Версия 1.9.5',groups:[
+ '1.9.6':{title:'Версия 1.9.6',groups:[
+  ['Альянс',['Участники добавляются по скриншоту: вкладка «Состав альянса» → кнопка «📷 Со скриншота».','Распознаются ник и мощность (⚡); ветку войск и роль (гарнизон/осадник) отметьте вручную перед добавлением.','Можно вставить скриншот из буфера (Ctrl+V) и выбрать несколько файлов за раз. Ник существующего игрока обновляется, а не дублируется.']]
+ ]},'1.9.5':{title:'Версия 1.9.5',groups:[
   ['Новый вид',['Меню слева (на телефоне — нижняя панель и кнопка «Меню»), разделы собраны по смыслу.','Новая тема оформления; светлая тема тоже обновлена.']],
   ['Герои',['Тиры по режимам: поле, сбор, гарнизон — выбор над списком.','В карточке героя — оценки разных источников и дата сверки.','Скиллы Адута, Себастьяна и Валерии; убраны Мотоко (это скин) и Такаси (не подтверждён).','Тандер Питерсон больше не дублируется; избранное и пачка перенесены автоматически.']],
   ['Таланты',['Новый планировщик: 14 деревьев, счётчик очков, готовые маршруты под героев и сохранение билдов.','Из карточки героя можно перейти к его маршруту талантов.']],

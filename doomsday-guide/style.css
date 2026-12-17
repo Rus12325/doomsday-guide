@@ -353,3 +353,7 @@ textarea.fbInp{min-height:110px;resize:vertical}
   .tpStep.c-blue{border-color:#4a8fe0} .tpStep.c-red{border-color:#d9664f} .tpStep.c-yellow{border-color:#e8a33d}
   .tpLink{margin-top:10px}
   @media (max-width:1100px){ .tpTrees{grid-template-columns:1fr} }
+
+  .ocrrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 2px;border-bottom:1px solid var(--line)}
+  .ocrrow.off{opacity:.45}
+  .ocrrow input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
