@@ -16,8 +16,8 @@ function hIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
 }catch(e){}})();
 function F$(id){return document.getElementById(id);}
 function fEl(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
-function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.9.10';}
+function fEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function fVer(){return (typeof APP_VERSION_FALLBACK!=='undefined')?APP_VERSION_FALLBACK:'1.10.0';}
 
 /* ---- тосты ---- */
 let ddToastTimer=null;
@@ -644,10 +644,11 @@ function sqAnalyze(ids){
   tips.push([sc>=3.5?'ok':'warn','Средний тир пачки: '+sc.toFixed(1)+'/4 ('+(sc>=3.5?'сильная':sc>=2.5?'рабочая':'слабая')+' для меты).']);
   if(typeof PAIRS!=='undefined'){
     PAIRS.forEach(function(p){
-      const inL=hs.some(function(h){return h.n===p.l;}),inA=hs.some(function(h){return h.n===p.a;});
+      const heroL=hByN(p.l), heroA=hByN(p.a);
+      const inL=hs.some(function(h){return hIs(h,p.l);}),inA=hs.some(function(h){return hIs(h,p.a);});
       if(inL&&inA)tips.push(['ok','Синергия '+p.l+' + '+p.a+': '+p.why]);
-      else if(inL)tips.push(['warn','К '+p.l+' просится '+p.a+' ('+p.w+').']);
-      else if(inA)tips.push(['warn','К '+p.a+' просится '+p.l+' ('+p.w+').']);
+      else if(inL)tips.push(['warn','К '+p.l+' просится '+(heroA?heroA.n:p.a)+' ('+p.w+').']);
+      else if(inA)tips.push(['warn','К '+p.a+' просится '+(heroL?heroL.n:p.l)+' ('+p.w+').']);
     });
   }
   const ico={ok:'✅',bad:'❌',warn:'⚠️'};
@@ -692,7 +693,7 @@ function cmpRender(){
   row('Прозвище в игре',function(h){return fEsc(h.ep||'—');});
   row('Скилы',function(h){return (h.sk||[]).map(function(s,i){return '<b>'+(i+1)+'. '+fEsc(s[0])+'</b> — '+fEsc(s[1]);}).join('<br>')||'—';});
   if(typeof PAIRS!=='undefined')row('Связки',function(h){
-    const ps=PAIRS.filter(function(p){return p.l===h.n||p.a===h.n;});
+    const ps=PAIRS.filter(function(p){return hIs(h,p.l)||hIs(h,p.a);});
     return ps.length?ps.map(function(p){return fEsc(p.l+' + '+p.a)+' ('+fEsc(p.w)+')';}).join('<br>'):'—';
   });
   html+='</table>';
@@ -829,28 +830,21 @@ function qzRender(){
 function qzSend(){
   const btn=F$('qzSend');
   function fail(msg){btn.textContent='📨 Отправить результат в Telegram';showToast('Викторина',msg);}
+  const text='🏆 Викторина «Знаток Doomsday»: '+qz.score+'/'+qz.qs.length+'\nПриложение v'+fVer();
   try{
     if(proxyOn()){
       btn.textContent='…отправляю';
-      proxyPost('/feedback',{text:'🏆 Викторина «Знаток Doomsday»: '+qz.score+'/'+qz.qs.length+'\nПриложение v'+fVer()}).then(function(r){return r.json().catch(function(){return {};});}).then(function(j){
+      proxyPost('/feedback',{text:text}).then(function(r){return r.json().catch(function(){return {};});}).then(function(j){
         if(j&&j.ok){btn.textContent='✅ Отправлено!';showToast('Викторина','Результат отправлен.');}else fail('Не получилось отправить.');
       }).catch(function(){fail('Нет связи.');});
       return;
     }
-    if(!(window.pywebview&&window.pywebview.api&&window.pywebview.api.tg_config)){fail('Прямая отправка — только в приложении (exe).');return;}
+    if(!(window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.tg_send==='function')){fail('Прямая отправка — только в приложении (exe).');return;}
     btn.textContent='…отправляю';
-    Promise.resolve(window.pywebview.api.tg_config()).then(function(cfg){
-      const s=String(cfg||'');const i=s.lastIndexOf(':');
-      if(!s||i<1){fail('Отправка не настроена.');return;}
-      const token=s.slice(0,i),chat=s.slice(i+1);
-      fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({chat_id:chat,text:'🏆 Викторина «Знаток Doomsday»: '+qz.score+'/'+qz.qs.length+'\nПриложение v'+fVer()})
-      }).then(function(r){return r.json();}).then(function(j){
-        if(j&&j.ok){btn.textContent='✅ Отправлено!';showToast('Викторина','Результат ушел в Telegram.');}
-        else fail('Не получилось: '+((j&&j.description)||'ошибка сети'));
-      }).catch(function(){fail('Нет связи с Telegram.');});
-    },function(){fail('Отправка не настроена.');});
+    window.pywebview.api.tg_send(text).then(function(res){
+      if(res&&res.ok){btn.textContent='✅ Отправлено!';showToast('Викторина','Результат ушел в Telegram.');}
+      else fail('Не получилось: '+((res&&res.error)||'ошибка сети'));
+    }).catch(function(){fail('Нет связи с Telegram.');});
   }catch(e){fail('Ошибка: '+e.message);}
 }
 function qzInit(){qzRender();F$('quizStart').addEventListener('click',qzStart);}
@@ -1245,6 +1239,11 @@ function backupImport(file){
 
 /* ================= v1.9.5: окно «Что нового» ================= */
 const NEWS={
+'1.10.0':{title:'Версия 1.10.0',groups:[
+  ['Новые разделы',['Здания: 34 здания с русскими названиями, стоимостью (включая нефть), временем и требованиями по уровням.','Исследования: 66 технологий лаборатории со стоимостью, временем и нужным уровнем лаборатории.','Технологии альянса: 64 технологии, очки и размер взноса по уровням.','Снаряжение и Superheroes: описание систем, Energy Cores, Heroic Legacy.','Калькулятор тира зверя (0→13) во вкладке «Звери».','Рейды: Extreme Showdown, District Showdown, Archipelago Raid, Jungle Crisis. Таблица коллабораций с датами.']],
+  ['Герои',['Русские названия скиллов у 81 героя: «Супер Гром (Super Thunder)».','В карточке героя: рекомендация зверя под ветку и кнопка «Собрать пачку с этим героем».']],
+  ['Интерфейс',['Новая главная: быстрые действия, коды, ближайший ивент, избранные герои.','Меню со сворачиваемыми группами, ссылка на раздел в адресе (#codes) и возврат к последнему разделу.','Поиск с группировкой по разделам. Индикатор онлайн/офлайн.','Отзыв: кнопки «Открыть GitHub» и «Скопировать отзыв».']]
+ ]},
 '1.9.10':{title:'Версия 1.9.10',groups:[
   ['Альянс',['Результаты ивентов вшиты в таблицу участников: свой список ивентов (Антпед, Помпеи, Запретная зона, Био-безумие, Поиск зверя и любые свои), очки по выбранному ивенту, места 🥇🥈🥉, сумма и среднее, значок 🏆 у участника.']],
  ]},
@@ -1344,7 +1343,9 @@ function ddNotify(title,body){
 function ddAskNotify(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}}
 document.addEventListener('click',function(e){
   const b=e.target.closest('[data-remind]');if(!b)return;
-  const p=b.dataset.remind.split('|'),name=p[0],end=new Date(p[1]),lead=+p[2];
+  let data;
+  try{data=JSON.parse(decodeURIComponent(b.dataset.remind));}catch(err){return;}
+  const name=data.n,end=new Date(data.end),lead=+data.lead;
   const at=new Date(end.getTime()-lead*60000);
   if(at<=new Date()){showToast('Напоминания','Это время уже прошло — до конца меньше '+(lead>=1440?'суток':'3 часов')+'.');return;}
   ddAskNotify();

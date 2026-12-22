@@ -153,7 +153,8 @@ function tierBadge(t){const cls={S:'t-S','S-':'t-Sm',A:'t-A',B:'t-B',C:'t-C',D:'
   return '<span class="tier '+cls+'">'+(t==='NEW'?'NEW':t)+'</span>';}
 
 /* ================= НАВИГАЦИЯ ================= */
-function navMarkActive(btn){
+function navMarkActive(btn, opts){
+  opts=opts||{};
   document.querySelectorAll('nav button[data-t]').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('section.tab').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('nav button[data-t="'+btn.dataset.t+'"]').forEach(x=>x.classList.add('on'));
@@ -164,12 +165,38 @@ function navMarkActive(btn){
     g.classList.remove('has-on');
     if(g.querySelector('button[data-t].on'))g.classList.add('has-on');
   });
+  if(!opts.silent){
+    const hash='#'+btn.dataset.t;
+    if(location.hash!==hash){try{history.pushState({tab:btn.dataset.t},'',hash);}catch(e){location.hash=btn.dataset.t;}}
+    try{localStorage.setItem('dls_last_tab_v1',btn.dataset.t);}catch(e){}
+  }
 }
 document.querySelectorAll('nav button[data-t]').forEach(b=>b.addEventListener('click',()=>{
   navMarkActive(b);
   document.querySelectorAll('nav .tg.open').forEach(x=>x.classList.remove('open'));
   window.scrollTo(0,0);
 }));
+
+/* Сворачиваемые группы меню и восстановление последнего раздела. */
+document.querySelectorAll('#sidenav .ngroup-toggle').forEach(toggle=>toggle.addEventListener('click',e=>{
+  e.preventDefault();
+  const group=toggle.closest('.ngroup');
+  const collapsed=group.classList.toggle('collapsed');
+  toggle.setAttribute('aria-expanded',String(!collapsed));
+  // Focus management: move focus to first focusable element in the group
+  const firstFocusable=group.querySelector('button, [href], input, select');
+  if(firstFocusable)firstFocusable.focus();
+}));
+function validTab(t){return !!(t&&document.getElementById('tab-'+t)&&document.querySelector('#sidenav button[data-t="'+t+'"]'));}
+function restoreTab(){
+  const fromHash=location.hash.replace(/^#/,'');
+  let t=validTab(fromHash)?fromHash:'';
+  if(!t){try{const last=localStorage.getItem('dls_last_tab_v1');if(validTab(last))t=last;}catch(e){}}
+  if(t){const btn=document.querySelector('#sidenav button[data-t="'+t+'"]');if(btn)navMarkActive(btn,{silent:true});}
+}
+window.addEventListener('popstate',restoreTab);
+window.addEventListener('hashchange',restoreTab);
+restoreTab();
 document.querySelectorAll('nav .tg-btn').forEach(b=>b.addEventListener('click',e=>{
   e.stopPropagation();
   const g=b.parentElement;
@@ -182,6 +209,8 @@ if($('navShade'))$('navShade').addEventListener('click',()=>document.body.classL
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('nav-open');});
 document.addEventListener('click',e=>{
   if(!e.target.closest('nav .tg'))document.querySelectorAll('nav .tg.open').forEach(x=>x.classList.remove('open'));
+  const homeFav=e.target.closest('[data-hero-home]');
+  if(homeFav){openHero(+homeFav.dataset.heroHome);}
 });
 
 /* ================= ГЕРОИ ================= */
@@ -274,6 +303,10 @@ function openHero(id){
   const sk=(h.sk||[]).map((s,i)=>{const p=pr.split('-').indexOf(String(i+1))+1;
     return '<div class="sk"><b>'+(i+1)+'. '+((h.sr&&h.sr[i])?h.sr[i]+' <span class="mut sm">('+s[0]+')</span>':s[0])+'</b>'+(p>0&&pr?' <span class="chip">качать '+p+'-м</span>':'')+'<p class="sm">'+s[1]+'</p></div>';}).join('');
   const rt=(h.rt||[]).map(r=>'<span class="chip">'+r+'</span>').join('');
+  /* Рекомендация зверя по стихии ветки: Стрелки→огонь, Райдеры→вода, Пехота→природа */
+  const BEAST_BY_BRANCH={'Стрелки':'Кирин + Отати (🔥 огонь, крит)','Райдеры':'Pluto Jellyfish + Краб (💧 вода, комбо)','Пехота':'Конг + Носорог (🌿 природа, контратаки и щиты)'};
+  const beast=BEAST_BY_BRANCH[h.b]||'';
+  const squadBtn='<button class="fbchip cur" data-squad-hero="'+h.id+'">🧩 Собрать пачку с этим героем</button>';
   $('heroModalCard').innerHTML=
     '<button class="mclose" id="mclose">✕</button>'+
     '<div class="top">'+tierBadge(h.tier)+'<span class="nm">'+h.n+'</span><span class="br '+h.b+'">'+h.b+(h.bs==='c'?' ≈':'')+'</span></div>'+
@@ -283,14 +316,27 @@ function openHero(id){
     (h.ord?'<div class="meta">Порядок прокачки скиллов: '+h.ord+'</div>':'')+
     (!h.ord&&h.pr?'<div class="meta">Порядок прокачки скиллов: '+h.pr+' <span class="mut sm">(авто — оценка по описаниям скиллов)</span></div>':'')+
     (sk?'<h3 class="skh">Скиллы</h3>'+sk:'<p class="mut sm">Данных о скиллах в клиентской базе нет.</p>')+
-    '<p class="mut sm">Источник: клиентская база wiki.doomsday-platform.ru + тир-листы сообщества (декабрь 2026).'+(h.vf?' Сверено: '+h.vf.split('-').reverse().join('.')+'.':' Дата сверки не указана.')+'</p>';
+    '<p class="mut sm">Источник: клиентская база wiki.doomsday-platform.ru + тир-листы сообщества (декабрь 2026).'+(h.vf?' Сверено: '+h.vf.split('-').reverse().join('.')+'.':' Дата сверки не указана.')+'</p>'+
+    (beast?'<div class="beast-note"><b>Зверь:</b> '+beast+'</div>':'')+
+    (squadBtn?'<div class="squad-action">'+squadBtn+'</div>':'');
   $('heroModal').classList.add('on');
   document.body.style.overflow='hidden';
 }
 function closeHero(){$('heroModal').classList.remove('on');document.body.style.overflow='';}
 $('heroModal').addEventListener('click',e=>{if(e.target.id==='heroModal')closeHero();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeHero();});
-$('heroModalCard').addEventListener('click',e=>{if(e.target.id==='mclose')closeHero();});
+$('heroModalCard').addEventListener('click',e=>{
+  if(e.target.id==='mclose')closeHero();
+  const sq=e.target.closest('[data-squad-hero]');
+  if(sq){
+    const id=+sq.dataset.squadHero;
+    closeHero();goTab('squad');
+    try{
+      const sel=document.querySelector('#sqPicks select');
+      if(sel){sel.value=String(id);sel.dispatchEvent(new Event('change'));}
+    }catch(err){}
+  }
+});
 
 /* ---- Конструктор связок ---- */
 function goalMatch(w, goal){
@@ -313,22 +359,29 @@ function renderPairBuilder(){
     (p.mi?'<p class="sm" style="color:#c0392b"><b>Минусы:</b></p><ul class="sm" style="color:#c0392b">'+p.mi.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+
     '</div>').join('');
 }
+/* Локальные функции поиска героев (аналог hByN/hIs из features.js) */
+function appHByN(n){return HEROES.find(function(x){return x.n===n;})||HEROES.find(function(x){return x.n.split(' ')[0]===n;});}
+function appHIs(h,n){return !!h&&(h.n===n||h.n.split(' ')[0]===n);}
 function renderPairTable(){
   const phero2=($('pairHero')&&$('pairHero').value)||'';
-  const rows=PAIRS.filter(p=>!phero2||p.l===phero2||p.a===phero2);
+  const rows=PAIRS.filter(p=>!phero2||appHIs(appHByN(p.l),phero2)||appHIs(appHByN(p.a),phero2)||p.l===phero2||p.a===phero2);
   $('pairTable').innerHTML='<tr><th>Лидер</th><th>Помощник</th><th>Ветка</th><th>Тир</th><th>Где</th><th>Почему работает</th><th>Плюсы / минусы</th></tr>'+
-    rows.map(p=>'<tr><td><b>'+p.l+'</b></td><td>'+p.a+(p.dl?' <span class="mut sm">(≈)</span>':'')+'</td><td><span class="br '+p.b+'">'+p.b+'</span></td><td class="sc">'+tierBadge(p.t)+'</td><td>'+p.w+'</td><td class="sm">'+(p.why||'')+'</td>'+
-    '<td class="sm">'+(p.pl?'<b style="color:#3d9a50">+</b> '+p.pl.join('; ')+'<br>':'')+(p.mi?'<b style="color:#c0392b">−</b> '+p.mi.join('; '):'')+'</td></tr>').join('');
+    rows.map(p=>{
+      const hl=appHByN(p.l), ha=appHByN(p.a);
+      const nl=hl?hl.n:p.l, na=ha?ha.n:p.a;
+      return '<tr><td><b>'+escHtml(nl)+'</b></td><td>'+escHtml(na)+(p.dl?' <span class="mut sm">(≈)</span>':'')+'</td><td><span class="br '+escHtml(p.b)+'">'+escHtml(p.b)+'</span></td><td class="sc">'+tierBadge(p.t)+'</td><td>'+escHtml(p.w)+'</td><td class="sm">'+escHtml(p.why||'')+'</td>'+
+      '<td class="sm">'+(p.pl?'<b style="color:#3d9a50">+</b> '+p.pl.map(escHtml).join('; ')+'<br>':'')+(p.mi?'<b style="color:#c0392b">−</b> '+p.mi.map(escHtml).join('; '):'')+'</td></tr>';
+    }).join('');
 }
 function fillPairHeroSelect(){
   const sel=$('pairHero');if(!sel)return;
   const names=new Set();PAIRS.forEach(p=>{names.add(p.l);names.add(p.a);});
   const ord={'NEW':-1,S:0,'S-':1,A:2,B:3,C:4,D:5,F:6,'—':7};
   const opts=[...names].sort((a,b)=>{
-    const ha=HEROES.find(h=>h.n===a)||{},hb=HEROES.find(h=>h.n===b)||{};
+    const ha=appHByN(a)||{},hb=appHByN(b)||{};
     return ((ord[ha.tier]??9)-(ord[hb.tier]??9))||a.localeCompare(b,'ru');
   });
-  sel.innerHTML='<option value="">Любой герой</option>'+opts.map(n=>'<option>'+n+'</option>').join('');
+  sel.innerHTML='<option value="">Любой герой</option>'+opts.map(n=>'<option value="'+escHtml(n)+'">'+escHtml(n)+'</option>').join('');
 }
 document.querySelectorAll('.pfb').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.pfb').forEach(x=>x.classList.remove('on'));
@@ -462,9 +515,12 @@ function renderCodes(){
   const now=new Date().toISOString().slice(0,10);
   CODES.forEach(c=>{if(!c.x&&c.e&&c.e<now){c.x=1;c.u='истёк '+c.e.split('-').reverse().join('.');}});
   $('codeList').innerHTML='<h3>Активные (вводите как есть — регистр важен)</h3>'+
- CODES.filter(c=>!c.x).map(c=>'<div class="card sm codecard"><button class="code" data-copy="'+c.c+'" title="Скопировать">'+c.c+'</button> '+c.u+(c.e?' <span class="due'+(daysLeft(c.e)<=3?' soon':'')+'">осталось '+daysLeft(c.e)+' дн.</span>':'')+(c.s?'<p class="sm mut" style="margin:4px 0 0">'+c.s+'</p>':'')+'</div>').join('')+
+ CODES.filter(c=>!c.x).map(c=>{
+   const cc=escHtml(c.c), cu=escHtml(c.u||''), cs=escHtml(c.s||'');
+   return '<div class="card sm codecard"><button class="code" data-copy="'+cc+'" title="Скопировать">'+cc+'</button> '+cu+(c.e?' <span class="due'+(daysLeft(c.e)<=3?' soon':'')+'">осталось '+daysLeft(c.e)+' дн.</span>':'')+(cs?'<p class="sm mut" style="margin:4px 0 0">'+cs+'</p>':'')+'</div>';
+ }).join('')+
  '<h3 style="margin-top:18px">Архив (истёкшие — не тратить время)</h3><p class="sm mut">Коды живут 1–3 недели и часто привязаны к ивентам и коллаборациям. История ниже — чтобы не вводить мёртвые коды из старых постов.</p>'+
- '<div class="grid g3">'+CODES.filter(c=>c.x).map(c=>'<div class="card sm" style="padding:8px 12px;opacity:.6"><span class="code">'+c.c+'</span> — '+c.u+'</div>').join('')+'</div>';
+ '<div class="grid g3">'+CODES.filter(c=>c.x).map(c=>'<div class="card sm" style="padding:8px 12px;opacity:.6"><span class="code">'+escHtml(c.c)+'</span> — '+escHtml(c.u||'')+'</div>').join('')+'</div>';
 }
 renderCodes();
 
@@ -550,7 +606,7 @@ function hqCalc(){
    '🍖 Еда: <b>'+fmt(F)+'</b> · 🪵 Дерево: <b>'+fmt(F)+'</b> · ⚙️ Сталь: <b>'+fmt(S)+'</b><br>'+
    '⏱️ Время: <b>'+fmtT(T)+'</b>'+(spd>0||help?' <span class="mut sm">(без бонусов '+fmtT(raw)+')</span>':'');
   tb.innerHTML='<table><tr><th>Ур.</th><th>Еда = Дерево</th><th>Сталь</th><th>Чистое время</th><th>С бонусами</th></tr>'+rows+'</table>'+
-   '<p class="sm mut">⚠ Таблица взята из сообщества и не обновлялась после патчей; нефть (газ), которая нужна зданиям с высоких уровней, здесь не учтена — сверяйте с игрой перед тратой ресурсов. Затраты еды и дерева на штаб всегда равны. Какие здания обязательны перед следующим уровнем — смотрите «Гайды → Экономика».</p>';
+   '<p class="sm mut">Таблица сверена с клиентским каталогом (дек. 2026): штабу нефть не нужна, нужны еда, дерево и сталь. Нефть тратят другие здания — их стоимость во вкладке «Здания». Затраты еды и дерева на штаб всегда равны. Какие здания обязательны перед следующим уровнем — смотрите «Гайды → Экономика».</p>';
 }
 hqCalc();
 
@@ -784,7 +840,7 @@ renderBeastChipsWho();
 /* ================= Проверка обновлений (GitHub Releases) ================= */
 /* Чтобы включить: укажите репозиторий, например UPDATE_REPO='IvanPetrov/doomsday-guide' */
 const UPDATE_REPO='Rus12325/doomsday-guide';
-const APP_VERSION_FALLBACK='1.9.10';
+const APP_VERSION_FALLBACK='1.10.0';
 const UPD={cur:APP_VERSION_FALLBACK,busy:false};
 window.__updProgress=function(pct){
   const bar=document.getElementById('updBar');if(bar)bar.style.width=pct+'%';
@@ -798,7 +854,7 @@ function isNewer(cur,latest){
 }
 function updBanner(){let b=document.getElementById('updBanner');if(!b){b=document.createElement('div');b.id='updBanner';document.body.appendChild(b);}return b;}
 function hideUpdBanner(){const b=document.getElementById('updBanner');if(b)b.style.display='none';}
-function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function showUpd(latest,notes,durl,page){
   const b=updBanner();
   latest=String(latest).replace(/[^0-9.]/g,'');
@@ -974,11 +1030,18 @@ function renderEvents(){
   const el=$('evList');if(!el)return;
   const live=EVENTS.filter(ev=>!(ev.end&&evDays(ev.end)<=0));
   const rank=ev=>ev.end?0:ev.start?1:2;
-  el.innerHTML=live.slice().sort((a,b)=>rank(a)-rank(b)).map(ev=>'<div class="ev'+(ev.end||ev.start?' dated':'')+'"><h3>'+ev.n+'</h3>'+evStatus(ev)+
-    '<p class="sm">'+(ev.desc||'')+'</p>'+
-    ((ev.tags&&ev.tags.length)?'<div class="evmeta">'+ev.tags.map(t=>'<span class="chip">'+t+'</span>').join('')+'</div>':'')+
-    (ev.end?'<div class="evact"><span class="mut sm">Напомнить:</span> <button class="fbchip" data-remind="'+ev.n.replace(/"/g,'&quot;')+'|'+ev.end+'|1440">за день</button><button class="fbchip" data-remind="'+ev.n.replace(/"/g,'&quot;')+'|'+ev.end+'|180">за 3 часа</button></div>':'')+
-    '</div>').join('');
+  el.innerHTML=live.slice().sort((a,b)=>rank(a)-rank(b)).map(ev=>{
+    const n=escHtml(ev.n||'');
+    const desc=escHtml(ev.desc||'');
+    const end=escHtml(ev.end||'');
+    const tags=(ev.tags&&Array.isArray(ev.tags))?ev.tags.map(t=>'<span class="chip">'+escHtml(t)+'</span>').join(''):'';
+    const remind=end?'<div class="evact"><span class="mut sm">Напомнить:</span> <button class="fbchip" data-remind="'+encodeURIComponent(JSON.stringify({n:ev.n,end:ev.end,lead:1440}))+'">за день</button><button class="fbchip" data-remind="'+encodeURIComponent(JSON.stringify({n:ev.n,end:ev.end,lead:180}))+'">за 3 часа</button></div>':'';
+    return '<div class="ev'+(ev.end||ev.start?' dated':'')+'"><h3>'+n+'</h3>'+evStatus(ev)+
+      '<p class="sm">'+desc+'</p>'+
+      (tags?'<div class="evmeta">'+tags+'</div>':'')+
+      remind+
+      '</div>';
+  }).join('');
 }
 function fmtEvDate(iso){
   try{return new Date(iso).toLocaleDateString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});}catch(e){return iso;}
@@ -987,8 +1050,14 @@ function fmtEvDate(iso){
   const sync=$('evSync');
   const url='https://raw.githubusercontent.com/Rus12325/doomsday-guide/main/events.json';
   fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(data=>{
-    if(Array.isArray(data)&&data.length){EVENTS=data;}
-    else if(data&&Array.isArray(data.items)&&data.items.length){EVENTS=data.items;EVENTS.updated=data.updated||'';}
+    let items=null;
+    if(Array.isArray(data)&&data.length){items=data;}
+    else if(data&&Array.isArray(data.items)&&data.items.length){items=data.items;EVENTS.updated=data.updated||'';}
+    if(items){
+      /* Базовая валидация: каждый item должен быть объектом с n:string */
+      items=items.filter(ev=>ev&&typeof ev==='object'&&typeof ev.n==='string'&&ev.n.trim());
+      if(items.length){EVENTS=items;}
+    }
     BAKED_EVENTS.forEach(b=>{if(b.end&&!EVENTS.some(e=>e.n===b.n))EVENTS.unshift(b);});
     eventsFromBaked=false;
     if(sync)sync.textContent='✅ Календарь обновлён с GitHub'+(EVENTS.updated?(' — '+fmtEvDate(EVENTS.updated)):'')+'. Приложение подхватывает его автоматически при каждом запуске.';
@@ -1004,14 +1073,34 @@ function renderHome(){
   const act=CODES.filter(c=>!c.x);
   set('kHeroes',HEROES.length);set('kCodes',act.length);set('kCodesArc','активных кодов, в архиве '+(CODES.length-act.length));
   const nowEl=$('nowInGame');if(!nowEl)return;
-  const dated=EVENTS.filter(ev=>ev.end&&evDays(ev.end)>0);
-  nowEl.innerHTML=(dated.length?dated.map(ev=>'<b>'+ev.n+'</b> — ещё '+evDays(ev.end)+' дн.').join('; ')+' ':'')+
-    'Активные коды: '+act.map(c=>'<span class="code">'+c.c+'</span>').join(' ')+' — подробнее во вкладке «Коды».';
+  const dated=EVENTS.filter(ev=>ev.end&&evDays(ev.end)>0).sort((a,b)=>new Date(a.end)-new Date(b.end));
+  nowEl.innerHTML=(dated.length?dated.map(ev=>'<b>'+escHtml(ev.n)+'</b> — ещё '+evDays(ev.end)+' дн.').join('; ')+' ':'')+
+    'Активные коды: '+act.map(c=>'<span class="code">'+escHtml(c.c)+'</span>').join(' ')+' — подробнее во вкладке «Коды».';
+  const codeWord=act.length%10===1&&act.length%100!==11?'код':(act.length%10>=2&&act.length%10<=4&&(act.length%100<10||act.length%100>=20)?'кода':'кодов');
+  set('homeCodesHint',act.length+' '+codeWord+' доступно для проверки');
+  set('homeEventsHint',dated.length?escHtml(dated[0].n)+' · ещё '+evDays(dated[0].end)+' дн.':'Нет событий с указанной даты');
+  // Онлайн/офлайн статус
+  const updStatus=$('updStatus');
+  if(updStatus){
+    updStatus.classList.add('on');
+    if(navigator.onLine){updStatus.classList.remove('offline');updStatus.classList.add('online');updStatus.textContent='Онлайн';}
+    else{updStatus.classList.remove('online');updStatus.classList.add('offline');updStatus.textContent='Офлайн · данные из кэша';}
+  }
+  try{
+    const favNames=favs.map(id=>HEROES.find(h=>h.id===id)).filter(Boolean).slice(0,5);
+    const home=$('homePersonal');
+    if(home&&favNames.length)home.innerHTML='<div class="homeFavorites">'+favNames.map(h=>'<button class="homeFav" data-hero-home="'+h.id+'">'+tierBadge(h.tier)+'<span>'+h.n+'</span><i>→</i></button>').join('')+'</div><button class="textAction" data-go="heroes">Все избранные →</button>';
+    if(home&& !favNames.length)home.innerHTML='<p class="mut sm">Открывайте героев и отмечайте их звёздочкой — здесь появятся быстрые ссылки.</p><button class="textAction" data-go="heroes">Открыть тир-лист →</button>';
+  }catch(e){}
 }
 renderHome();
 
+// Обновлять статус при изменении сети
+window.addEventListener('online',()=>{const upd=$('updStatus');if(upd){upd.classList.remove('offline');upd.classList.add('online');upd.textContent='Онлайн';}});
+window.addEventListener('offline',()=>{const upd=$('updStatus');if(upd){upd.classList.remove('online');upd.classList.add('offline');upd.textContent='Офлайн';}});
+
 /* ---- Поиск по всему справочнику (Ctrl+K) ---- */
-const TABS_TITLES={home:'Главная',heroes:'Герои',pairs:'Связки героев',beasts:'Звери',bear:'Антпед (Медведь)',talents:'Таланты',mech:'Механики',calc:'Калькуляторы',events:'Ивенты',checklist:'Чеклист',guides:'Гайды',community:'Сообщества',codes:'Коды',aichat:'AI-помощник'};
+const TABS_TITLES={home:'Главная',heroes:'Герои',pairs:'Связки героев',beasts:'Звери',bear:'Антпед (Медведь)',talents:'Таланты',mech:'Механики',calc:'Калькуляторы',events:'Ивенты',checklist:'Чеклист',guides:'Гайды',community:'Сообщества',codes:'Коды',aichat:'AI-помощник',equip:'Снаряжение',buildings:'Здания',superheroes:'Superheroes',research:'Исследования',alliancetech:'Технологии альянса'};
 const SEARCH_INDEX=[];
 HEROES.forEach(h=>{SEARCH_INDEX.push({t:h.n+' ('+(h.en||'')+') — '+h.b+', тир '+(h.tier||'—'),tab:'heroes',act:function(){openHero(h.id);},key:(h.n+' '+(h.en||'')).toLowerCase()});});
 PAIRS.forEach(p=>{SEARCH_INDEX.push({t:p.l+' + '+p.a+' — '+p.w,tab:'pairs',key:(p.l+' '+p.a).toLowerCase()});});
@@ -1030,12 +1119,20 @@ function renderSearch(q){
   q=q.trim().toLowerCase();
   const el=$('searchRes');if(!el)return;
   if(!q){el.innerHTML='<p class="mut sm">Введите героя, зверя, термин или раздел. Например: «Феликс», «чипы», «коды», «Антпед».</p>';return;}
-  const res=SEARCH_INDEX.filter(x=>x.key.includes(q)||x.t.toLowerCase().includes(q)).slice(0,20);
-  if(!res.length){el.innerHTML='<p class="mut sm">Ничего не найдено по «'+q+'».</p>';return;}
-  el.innerHTML=res.map((x,i)=>'<div class="sres" data-si="'+i+'"><span class="stab">'+TABS_TITLES[x.tab]+'</span>'+x.t+'</div>').join('');
+  const res=SEARCH_INDEX.filter(x=>x.key.includes(q)||x.t.toLowerCase().includes(q)).slice(0,30);
+  if(!res.length){el.innerHTML='<p class="mut sm">Ничего не найдено по «'+escHtml(q)+'».</p>';return;}
+  // Группировка результатов по разделам, data-si — индекс в общем списке res
+  const groups={};
+  res.forEach((x,i)=>{if(!groups[x.tab])groups[x.tab]=[];groups[x.tab].push([x,i]);});
+  let html='';
+  for(const [tab,items] of Object.entries(groups)){
+    html+='<div class="sgroup"><b>'+escHtml(TABS_TITLES[tab]||tab)+'</b>'+
+      items.map(([x,i])=>'<div class="sres" data-si="'+i+'">'+escHtml(x.t)+'</div>').join('')+'</div>';
+  }
+  el.innerHTML=html;
   el.onclick=function(e){
     const row=e.target.closest('.sres');if(!row)return;
-    const x=res[+row.getAttribute('data-si')];
+    const x=res[+row.getAttribute('data-si')];if(!x)return;
     closeSearch();goTab(x.tab);
     if(x.act)x.act();
   };
@@ -1149,7 +1246,7 @@ function renderAw(){
       for(let s=cur;s<tgt;s++){need+=RANK_STEPS_LEG[s-1];steps.push(s+'→'+(s+1)+'★: '+RANK_STEPS_LEG[s-1]);}
       out.innerHTML='<p class="sm">Легендарные золотые бейджи, '+cur+'★ → '+tgt+'★:</p>'+
         (steps.length?'<p class="sm">'+steps.join(' · ')+'</p>':'<p class="sm">Уже на цели.</p>')+
-        '<p class="sm">Итого нужно: <b>'+fmt(need)+'</b> бейджей. По '+fmt(day)+' в день ≈ <b>'+Math.ceil(need/day)+'</b> дн. Всего до 6★: 569 бейджей.</p>';
+        '<p class="sm">Итого нужно: <b>'+fmt(need)+'</b> бейджей. По '+fmt(day)+' в день ≈ <b>'+Math.ceil(need/day)+'</b> дн. Всего до 6★: 568 бейджей.</p>';
     }
   }
 }
@@ -1267,20 +1364,8 @@ function fbOptRow(body,items,key){
     body.appendChild(b);
   });
 }
-function fbwGetToken(){
-  if(proxyOn())return Promise.resolve('proxy');
-  return new Promise(function(res){
-    let n=0;
-    (function poll(){
-      try{
-        if(window.pywebview&&window.pywebview.api&&window.pywebview.api.tg_config){
-          Promise.resolve(window.pywebview.api.tg_config()).then(function(t){res(t||'');},function(){res('');});
-          return;
-        }
-      }catch(e){}
-      if(n++<20){setTimeout(poll,150);}else{res('');}
-    })();
-  });
+function fbwHasPyTg(){
+  try{return !!(window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.tg_send==='function');}catch(e){return false;}
 }
 function fbwNoToken(direct){
   direct.disabled=false;
@@ -1288,36 +1373,26 @@ function fbwNoToken(direct){
 }
 function fbwSend(direct){
   direct.disabled=true;direct.textContent='\u23F3 Отправляю…';
-  fbwGetToken().then(function(t){
-    if(!t){fbwNoToken(direct);return;}
-    if(t==='proxy'){
-      return proxyPost('/feedback',{text:fbText()}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){
-        if(r.ok&&j.ok){
-          fbw={step:1,type:'',section:'',rate:0,text:'',nick:''};fbSave();fbRender();
-          const ok=fbEl('div','', '\u2705 Отзыв отправлен создателю! Спасибо! \uD83D\uDC9B');
-          ok.style.color='var(--acc)';ok.style.fontWeight='bold';ok.style.margin='8px 0';
-          const body=$('fbBody');body.insertBefore(ok,body.firstChild);
-        }else{direct.disabled=false;direct.textContent=(r.status===429?'\u26A0\uFE0F Слишком часто — подождите несколько минут':'\u26A0\uFE0F Не отправилось (HTTP '+r.status+')');}
-      });});
+  if(proxyOn()){
+    return proxyPost('/feedback',{text:fbText()}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){
+      if(r.ok&&j.ok){
+        fbw={step:1,type:'',section:'',rate:0,text:'',nick:''};fbSave();fbRender();
+        const ok=fbEl('div','', '\u2705 Отзыв отправлен создателю! Спасибо! \uD83D\uDC9B');
+        ok.style.color='var(--acc)';ok.style.fontWeight='bold';ok.style.margin='8px 0';
+        const body=$('fbBody');body.insertBefore(ok,body.firstChild);
+      }else{direct.disabled=false;direct.textContent=(r.status===429?'\u26A0\uFE0F Слишком часто — подождите несколько минут':'\u26A0\uFE0F Не отправилось (HTTP '+r.status+')');}
+    });});
+  }
+  if(!fbwHasPyTg()){fbwNoToken(direct);return;}
+  return window.pywebview.api.tg_send(fbText()).then(function(res){
+    if(res&&res.ok){
+      fbw={step:1,type:'',section:'',rate:0,text:'',nick:''};fbSave();fbRender();
+      const ok=fbEl('div','', '\u2705 Отзыв отправлен создателю! Спасибо! \uD83D\uDC9B');
+      ok.style.color='var(--acc)';ok.style.fontWeight='bold';ok.style.margin='8px 0';
+      const body=$('fbBody');body.insertBefore(ok,body.firstChild);
+    }else{
+      direct.disabled=false;direct.textContent='\u26A0\uFE0F Не отправилось: '+((res&&res.error)||'неизвестная ошибка');
     }
-    const sep=t.lastIndexOf(':');
-    const token=t.slice(0,sep),chat=t.slice(sep+1);
-    return fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({chat_id:chat,text:fbText()})
-    }).then(function(r){
-      return r.json().then(function(j){
-        if(r.ok&&j.ok){
-          fbw={step:1,type:'',section:'',rate:0,text:'',nick:''};fbSave();fbRender();
-          const ok=fbEl('div','', '\u2705 Отзыв отправлен создателю! Спасибо! \uD83D\uDC9B');
-          ok.style.color='var(--acc)';ok.style.fontWeight='bold';ok.style.margin='8px 0';
-          const body=$('fbBody');body.insertBefore(ok,body.firstChild);
-        }else{
-          direct.disabled=false;direct.textContent='\u26A0\uFE0F Не отправилось (HTTP '+r.status+')';
-        }
-      });
-    });
   }).catch(function(){
     direct.disabled=false;direct.textContent='\u26A0\uFE0F Нет сети — попробуйте ещё раз';
   });
@@ -1371,6 +1446,21 @@ function fbRender(){
     fbwSyncBtn();
     ta.addEventListener('input',fbwSyncBtn);
     sendW.appendChild(direct);
+    /* Запасные способы: GitHub issue и копирование — работают всегда, без Telegram */
+    const gh=fbEl('button','fbchip','🐙 Открыть GitHub');
+    gh.title='Создаст готовый issue в репозитории — останется нажать Submit new issue';
+    gh.addEventListener('click',function(){
+      if(fbw.text.trim().length<3){fbToast('Сначала опишите подробнее (минимум 3 символа)');return;}
+      const url='https://github.com/Rus12325/doomsday-guide/issues/new?title='+encodeURIComponent(fbTitle())+'&body='+encodeURIComponent(fbText());
+      window.open(url,'_blank','noopener');
+    });
+    sendW.appendChild(gh);
+    const cp=fbEl('button','fbchip','📋 Скопировать отзыв');
+    cp.addEventListener('click',function(){
+      if(fbw.text.trim().length<3){fbToast('Сначала опишите подробнее (минимум 3 символа)');return;}
+      fbCopy(fbTitle()+'\n\n'+fbText());
+    });
+    sendW.appendChild(cp);
     body.appendChild(sendW);
     body.appendChild(fbEl('div','sm',fbw.type+' → '+fbw.section+'. Предпросмотр отзыва:'));
     body.appendChild(fbEl('div','fbprev',fbText()));
@@ -1478,20 +1568,8 @@ function aiKB(q){
   return parts.join('\n\n').slice(0,20000);
 }
 let aiHist=[];let aiBusy=false;let aiReady=false;
-function aiGetKey(){
-  if(proxyOn())return Promise.resolve('proxy');
-  return new Promise(function(res){
-    let n=0;
-    (function poll(){
-      try{
-        if(window.pywebview&&window.pywebview.api&&window.pywebview.api.ai_key){
-          Promise.resolve(window.pywebview.api.ai_key()).then(function(t){res(t||'');},function(){res('');});
-          return;
-        }
-      }catch(e){}
-      if(n++<20){setTimeout(poll,150);}else{res('');}
-    })();
-  });
+function aiHasPy(){
+  try{return !!(window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.ai_chat==='function');}catch(e){return false;}
 }
 function aiRender(role,text){
   const log=$('aiLog');if(!log)return;
@@ -1511,9 +1589,7 @@ function aiInit(){
     $('aiLog').innerHTML='';
     aiRender('bot','Переписка очищена. Спрашивай! 👋');
   });
-  aiGetKey().then(function(k){
-    if(!k)aiRender('err','⚠️ AI-чат недоступен: нет ключа в этой сборке. Скачайте актуальную версию приложения.');
-  });
+  if(!proxyOn()&&!aiHasPy())aiRender('err','⚠️ AI-чат доступен только в приложении (exe-версия) или через прокси.');
 }
 async function aiSendMsg(){
   if(aiBusy)return;
@@ -1525,32 +1601,32 @@ async function aiSendMsg(){
   const th=aiRender('bot','⏳ Думаю…');
   aiHist.push({role:'user',content:q});
   try{
-    const key=await aiGetKey();
-    if(!key){th.remove();aiHist.pop();aiRender('err','⚠️ AI-чат доступен только в приложении (exe-версия).');throw new Error('nokey');}
     let msgs=[{role:'system',content:AI_SYSTEM}];
     const kb=aiKB(q);
     if(kb)msgs.push({role:'system',content:'БАЗА ЗНАНИЙ справочника Doomsday Guide (используй эти данные как источник истины):\n'+kb});
     msgs=msgs.concat(aiHist.slice(-12));
-    const r=key==='proxy'?await proxyPost('/ai',{messages:msgs}):await fetch('https://api.groq.com/openai/v1/chat/completions',{
-      method:'POST',
-      headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},
-      body:JSON.stringify({model:AI_MODEL,messages:msgs,max_tokens:2000,temperature:0.5})
-    });
-    const j=await r.json();
-    th.remove();
-    const ans=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
-    if(r.ok&&ans){
-      aiHist.push({role:'assistant',content:ans});
-      aiHist=aiHist.slice(-12);
-      aiRender('bot',ans.trim());
+    if(msgs.length>30)msgs=msgs.slice(0,30);
+    msgs=msgs.map(m=>({role:m.role,content:String(m.content||'').slice(0,8000)}));
+    let ans='';
+    if(proxyOn()){
+      const r=await proxyPost('/ai',{messages:msgs});
+      const j=await r.json();
+      ans=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
+      if(!r.ok||!ans){th.remove();aiHist.pop();aiRender('err','⚠️ Не получилось: '+((j.error&&j.error.message)||('HTTP '+r.status)));return;}
+    }else if(aiHasPy()){
+      const res=await window.pywebview.api.ai_chat(msgs,AI_MODEL);
+      if(res&&res.ok)ans=res.text||'';
+      else{th.remove();aiHist.pop();aiRender('err','⚠️ Не получилось: '+((res&&res.error)||'неизвестная ошибка'));return;}
     }else{
-      aiHist.pop();
-      const em=(j.error&&j.error.message)||('HTTP '+r.status);
-      aiRender('err','⚠️ Не получилось: '+em);
+      th.remove();aiHist.pop();aiRender('err','⚠️ AI-чат доступен только в приложении (exe-версия).');return;
     }
+    th.remove();
+    aiHist.push({role:'assistant',content:ans});
+    aiHist=aiHist.slice(-12);
+    aiRender('bot',ans.trim());
   }catch(e){
     th.remove();
-    if(String(e.message)!=='nokey'){aiHist.pop();aiRender('err','⚠️ Нет связи с AI. Проверьте интернет и попробуйте ещё раз.');}
+    aiHist.pop();aiRender('err','⚠️ Нет связи с AI. Проверьте интернет и попробуйте ещё раз.');
   }finally{
     aiBusy=false;send.disabled=false;send.textContent='Отправить';
   }

@@ -4,10 +4,14 @@ compatibility_date = "2025-01-01"
 
 [vars]
 # Источники веб-версии, которым разрешён доступ (через запятую). Приложение (exe) разрешено всегда.
+# Origin 'null' (file://, sandboxed iframe) запрещён.
 ALLOWED_ORIGINS = "https://rus12325.github.io"
 AI_MODEL = "openai/gpt-oss-120b"
 
-# Для ограничения частоты создайте KV и впишите его id:  npx wrangler kv namespace create RL
+# ⚠️ KV namespace RL ОБЯЗАТЕЛЕН для production!
+# Без него работает слабый in-memory rate limit (сбрасывается при перезапуске Worker).
+# Для создания:  npx wrangler kv namespace create RL
+# Затем раскомментируйте блок ниже и впишите выданный id:
 # [[kv_namespaces]]
 # binding = "RL"
 # id = "ВСТАВЬТЕ_ID"

@@ -16,31 +16,36 @@
 <nav id="sidenav" aria-label="Разделы">
   <div class="brand"><b>DOOMSDAY</b><span>справочник выжившего</span></div>
   <div class="ngroup"><button data-t="home" class="on">Главная</button></div>
-  <div class="ngroup"><p>Герои</p>
+  <div class="ngroup"><button class="ngroup-toggle" type="button" aria-expanded="true">Герои <span>⌄</span></button>
     <button data-t="heroes">Список и тиры</button>
     <button data-t="pairs">Связки</button>
     <button data-t="compare">Сравнение</button>
     <button data-t="talents">Таланты</button>
   </div>
-  <div class="ngroup"><p>Бой и развитие</p>
+  <div class="ngroup"><button class="ngroup-toggle" type="button" aria-expanded="true">Бой и развитие <span>⌄</span></button>
     <button data-t="beasts">Звери</button>
     <button data-t="bear">Антпед и рейды</button>
     <button data-t="mech">Механики</button>
+    <button data-t="equip">Снаряжение</button>
+    <button data-t="buildings">Здания</button>
+    <button data-t="superheroes">Superheroes</button>
+    <button data-t="research">Исследования</button>
+    <button data-t="alliancetech">Альянс-тех</button>
     <button data-t="calc">Калькуляторы</button>
   </div>
-  <div class="ngroup"><p>Сейчас в игре</p>
+  <div class="ngroup"><button class="ngroup-toggle" type="button" aria-expanded="true">Сейчас в игре <span>⌄</span></button>
     <button data-t="events">Ивенты</button>
     <button data-t="codes">Коды</button>
     <button data-t="checklist">Чеклист дня</button>
     <button data-t="planner">Напоминания</button>
   </div>
-  <div class="ngroup"><p>Моё</p>
+  <div class="ngroup"><button class="ngroup-toggle" type="button" aria-expanded="true">Моё <span>⌄</span></button>
     <button data-t="myheroes">Мои герои</button>
     <button data-t="squad">Моя пачка</button>
     <button data-t="diary">Дневник рейдов</button>
     <button data-t="quiz">Викторина</button>
   </div>
-  <div class="ngroup"><p>Сообщество</p>
+  <div class="ngroup"><button class="ngroup-toggle" type="button" aria-expanded="true">Сообщество <span>⌄</span></button>
     <button data-t="alliance">Состав альянса</button>
     <button data-t="guides">Гайды</button>
     <button data-t="community">Сообщества</button>
@@ -82,25 +87,51 @@
 
 <!-- ================= ГЛАВНАЯ ================= -->
 <section class="tab on" id="tab-home">
-  <div class="grid g3">
+  <div class="homeHero">
+    <div>
+      <p class="eyebrow">ПОЛЕВОЙ ЦЕНТР · DOOMSDAY GUIDE</p>
+      <h1>Ваш штаб знаний<br><span>для следующего марша</span></h1>
+      <p class="lead">Быстро найдите героя, соберите пачку и не пропустите важные события.</p>
+      <div class="homeActions">
+        <button class="homeAction primary" data-go="heroes">🦸 Найти героя</button>
+        <button class="homeAction" data-go="squad">🧩 Собрать пачку</button>
+        <button class="homeAction" data-go="checklist">✅ Чеклист дня</button>
+      </div>
+    </div>
+    <div class="homeSignal" aria-label="Состояние справочника">
+      <span class="signalDot"></span><span id="homeStatus">Данные готовы</span>
+      <small id="homeStatusNote">Работаем офлайн, если сеть недоступна</small>
+    </div>
+  </div>
+  <div class="grid g3 homeKpis">
     <div class="kpi"><b id="kHeroes">88</b><span>героев с тирами и скиллами</span></div>
-    <div class="kpi"><b>Т1–Т6</b><span>тиры войск, 4 ветки</span></div>
-    <div class="kpi"><b>11</b><span>калькуляторов</span></div>
+    <div class="kpi"><b>Т1–Т6</b><span>тиры войск · 4 ветки</span></div>
+    <div class="kpi"><b>11</b><span>калькуляторов и планировщиков</span></div>
     <div class="kpi"><b id="kCodes">—</b><span id="kCodesArc">активных кодов</span></div>
   </div>
   <div class="tip now">📌 <b>Сейчас в игре:</b> <span id="nowInGame">загружаю…</span></div>
-  <h2>С чего начать</h2>
-  <div class="grid g2">
-    <div class="card"><h3>Новичок (первые дни)</h3>
-      <p class="sm">Читайте раздел «Гайды → Новичкам»: альянс в первый день, гемы только на VIP 6, ускорения не копить. Герои старта: <b>Лиам, Чарли, Пегги</b>.</p></div>
-    <div class="card"><h3>Кого качать</h3>
-      <p class="sm">Раздел «Герои»: фильтруйте по ветке и тиру. Правило: один полностью пробуждённый герой тира А сильнее полупрокачанного героя тира S. Качайте троих героев, а не шестерых.</p></div>
-    <div class="card"><h3>Кто с кем в марше</h3>
-      <p class="sm">Раздел «Связки»: Феликс + Чейзи (райдеры), Джулия + Бард (стрелки), Виктор + Джейкоб (гарнизон), Миямото + Эдди (пехота).</p></div>
-    <div class="card"><h3>Считалки</h3>
-      <p class="sm">Раздел «Калькуляторы»: состав марша и мощь, время сбора, стоимость улучшения штаба с 1 по 25 уровень, фрагменты героев, контр-пик, конвертер ускорений и очки ивента «Верховный командующий».</p></div>
+  <div class="homeGrid">
+    <div class="homePanel homeFocus"><div class="panelHead"><div><p class="eyebrow">БЫСТРЫЙ СТАРТ</p><h2>Что сделать сейчас</h2></div><span class="panelIcon">⚡</span></div>
+      <div class="quickList">
+        <button class="quickItem" data-go="codes"><span class="quickIcon">🎁</span><span><b>Забрать активные коды</b><small id="homeCodesHint">Проверяем список…</small></span><i>→</i></button>
+        <button class="quickItem" data-go="events"><span class="quickIcon">📅</span><span><b>Посмотреть ближайший ивент</b><small id="homeEventsHint">Календарь событий</small></span><i>→</i></button>
+        <button class="quickItem" data-go="myheroes"><span class="quickIcon">⭐</span><span><b>Обновить прогресс героев</b><small id="homeHeroesHint">Сохраните свою прокачку</small></span><i>→</i></button>
+        <button class="quickItem" data-go="calc"><span class="quickIcon">🧮</span><span><b>Посчитать марш</b><small>Состав, мощь и груз</small></span><i>→</i></button>
+      </div>
+    </div>
+    <div class="homePanel"><div class="panelHead"><div><p class="eyebrow">ВАШИ ДАННЫЕ</p><h2>Избранное и история</h2></div><span class="panelIcon">🧭</span></div>
+      <div id="homePersonal"><p class="mut sm">Открывайте героев и отмечайте их звёздочкой — здесь появятся быстрые ссылки.</p></div>
+    </div>
   </div>
-  <div class="warn">⚠️ Справочник неофициальный. Тир-листы собраны из нескольких источников (декабрь 2026) и местами противоречат друг другу — спорные места помечены «≈». Проверяйте актуальность подарочных кодов — они живут 1–3 недели.</div>
+  <div class="homePanel homeGuide"><div class="panelHead"><div><p class="eyebrow">ОРИЕНТИРЫ</p><h2>С чего начать</h2></div></div>
+    <div class="grid g2">
+      <button class="guideCard" data-go="guides"><span>🧭</span><b>Новичок</b><small>Первые дни, альянс и ресурсы</small></button>
+      <button class="guideCard" data-go="heroes"><span>🦸</span><b>Кого качать</b><small>Тир-листы и роли героев</small></button>
+      <button class="guideCard" data-go="pairs"><span>🔗</span><b>Кто с кем в марше</b><small>Связки и синергии</small></button>
+      <button class="guideCard" data-go="calc"><span>📊</span><b>Считалки</b><small>Штаб, войска, урон и события</small></button>
+    </div>
+  </div>
+  <div class="warn">⚠️ Справочник неофициальный. Тир-листы собраны из нескольких источников — спорные места помечены «≈». Проверяйте актуальность подарочных кодов: они живут 1–3 недели.</div>
 </section>
 
 <!-- ================= ГЕРОИ ================= -->
@@ -275,6 +306,14 @@
       </ul>
       <div class="warn" style="margin-top:8px">⚠️ <b>5 самых дорогих ошибок:</b> чипы без плана, смешанные стихии, ранний вклад в левую руку, заброшенный помощник и гонка всех зверей до 40★.</div></div>
   </div>
+  <h2 id="beastPromo">Повышение тира зверя (0→13)</h2>
+  <div class="calc">
+    <p class="sm mut">Фрагменты: по 60 за тир до 7-го, по 120 до 12-го, 180 за 13-й — всего 1200 (dls-tools.com).</p>
+    <div class="frow"><label>Сейчас тир</label><input type="number" id="bp_from" min="0" max="13" value="0"></div>
+    <div class="frow"><label>Цель</label><input type="number" id="bp_to" min="0" max="13" value="7"></div>
+    <div class="out" id="bp_out"></div>
+  </div>
+  <p class="sm">Потенциал зверя (1→500), всего по dls-tools: легендарный ≈ 20 255 экстрактов, элитный ≈ 12 795; последние 200 шагов — около половины стоимости.</p>
 </section>
 
 <!-- ================= РЕЙДЫ (АНТПЕД И КООП-ИВЕНТЫ) ================= -->
@@ -379,6 +418,13 @@
       </ul></div>
   </div>
   <div class="tip sm">📌 Расписание всех альянсовых активностей задаёт альянс — следите за объявлениями R4/R5. Автоподхватываемый календарь ивентов — вкладка «Ивенты».</div>
+  <h2 id="seasonRaids">Альянсовые войны и рейды: что изменилось в 2026</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Extreme Showdown (бывш. Genesis War)</h3><p class="sm">С версии 1.53.5: бой 1 час, тактики Quick Supply / Defense Master / Fire Enhancement, супероружие появляется на 20-й и 40-й минуте. С 1.54.0 войска возвращаются на 100%.</p></div>
+    <div class="card"><h3>District Showdown</h3><p class="sm">Борьба альянсов за территорию: личные и альянсовые фонды (альянсовые можно ограбить), переулки района (материалы зверей, ваучеры обликов), уровни зоны Budding → Fearless → Elite → Apex.</p></div>
+    <div class="card"><h3>Archipelago Raid</h3><p class="sm">Турнирная сетка: мусорщики и пираты-зомби, пещеры, сбор цемента и очков. Возвращается 70–75% войск.</p></div>
+    <div class="card"><h3>Jungle Crisis</h3><p class="sm">PvE-коалиция альянсов, открывается на 49-й день Федерации. Кольца карты и аванпосты открываются по таймеру (4 / 12 / 48 ч), на 3-й день — этап поддержки.</p></div>
+  </div>
 </section>
 
 <!-- ================= ИВЕНТЫ ================= -->
@@ -387,6 +433,19 @@
   <div class="tip">📌 Приложение само подхватывает актуальный календарь при запуске с GitHub. Обновление файла — новые даты у всех без переустановки. Даты цикличны и приблизительны (≈): точное время всегда смотрите в анонсах своего сервера.</div>
   <div class="evupd" id="evSync">Проверяю календарь…</div>
   <div id="evList"></div>
+  <h2 id="collabs">Коллаборации</h2>
+  <table>
+    <tr><th>Коллаборация</th><th>Когда</th><th>Что принесла</th></tr>
+    <tr><td>Dune: Part Three</td><td>18.11.2026 – 17.02.2027</td><td class="sm">облики Desert Wolf / Desert Rose, облик убежища Shai-Hulud, ивенты Galactic Roamer, War for Spice, Dune Expedition</td></tr>
+    <tr><td>Fairy Tail</td><td>с 01.07.2026</td><td class="sm">облик Люси Хартфилии (на Меток Цо), зверь Acnologia, ивент Games Siege Battle</td></tr>
+    <tr><td>Ghost in the Shell: SAC_2045</td><td>май 2026</td><td class="sm">облик Мотоко Кусанаги, облики отряда Tachikoma, ивент Posthuman Crisis</td></tr>
+    <tr><td>Attack on Titan</td><td>01.01 – 28.02.2026</td><td class="sm">герой Эрен Йегер, зверь Armored Titan</td></tr>
+    <tr><td>Godzilla x Kong</td><td>01.08 – 30.09.2025</td><td class="sm">звери Godzilla и Kong, 3D-облик убежища</td></tr>
+    <tr><td>Pacific Rim</td><td>2025</td><td class="sm">герой Джек Бронте, зверь Otachi</td></tr>
+    <tr><td>The Walking Dead</td><td>2025</td><td class="sm">герой Дэрил</td></tr>
+    <tr><td>Metal Slug 3</td><td>2024</td><td class="sm">герои Марко и Эри</td></tr>
+    <tr><td>The King of Fighters ’97</td><td>2024</td><td class="sm">героиня Май Сирануи</td></tr>
+  </table>
 </section>
 
 <!-- ================= ЧЕКЛИСТ ================= -->
@@ -628,6 +687,79 @@
     <div class="frow"><label>Кусков получаю в день</label><input type="number" id="aw_day" min="1" value="10"></div>
     <div class="out" id="aw_out"></div>
   </div>
+</section>
+
+
+<!-- ================= СНАРЯЖЕНИЕ ================= -->
+<section class="tab" id="tab-equip">
+  <h2>Снаряжение</h2>
+  <p class="sm mut">В игре несколько независимых систем усиления. Здесь только то, что подтверждено открытыми источниками (Fandom-вики, дек. 2026); точных таблиц стоимости и уровней открытия в них нет.</p>
+  <div class="grid g2">
+    <div class="card"><h3>🪖 Снаряжение командира</h3>
+      <p class="sm">Делается в <b>Мастерской снаряжения</b>. Грейды: Basic → Common → Premium → Elite → Legendary → Supreme.</p>
+      <p class="sm">Бонусы, например: вместимость госпиталя, защита стрелков, защита в приключениях. Материалы: <b>защитная ткань, углеродная сталь</b>.</p></div>
+    <div class="card"><h3>⚔️ Оружие героя (Armament)</h3>
+      <p class="sm">Отдельная прокачка для героя. Материалы: <b>углеродная сталь, чипы заточки (Honing Chips), Armament Trackers</b>.</p>
+      <p class="sm">Обычные цели по порядку: 5★ фиолетовое → 5★ золотое → красный/белый тир.</p>
+      <p class="sm">Углеродную сталь даёт Антпед (Сколопендра): чем выше уровень босса, тем больше.</p></div>
+    <div class="card"><h3>🏭 Снаряжение отряда</h3>
+      <p class="sm">Войсковое снаряжение, делается на <b>Нефтеперерабатывающем заводе</b> (Refinery). Усиливает отряды.</p></div>
+    <div class="card"><h3>🧬 Чипы зверей</h3>
+      <p class="sm">6 слотов на зверя. Механика и калькуляторы — во вкладке «Звери».</p>
+      <button class="fbchip cur" data-go="beasts">Перейти к зверям →</button></div>
+  </div>
+</section>
+
+<!-- ================= ЗДАНИЯ ================= -->
+<section class="tab" id="tab-buildings">
+  <h2>Здания убежища</h2>
+  <p class="sm mut">Стоимость и время по уровням — из клиентского каталога (дек. 2026), без учёта бонусов скорости. Нажмите на здание, чтобы открыть таблицу.</p>
+  <div class="filters">
+    <input id="bq" type="text" placeholder="Поиск здания…" style="flex:1;min-width:160px">
+    <button class="kf bfb on" data-bb="">Все</button>
+    <button class="kf bfb" data-bb="Военные">Военные</button>
+    <button class="kf bfb" data-bb="Ресурсные">Ресурсные</button>
+    <button class="kf bfb" data-bb="Защита">Защита</button>
+    <button class="kf bfb" data-bb="Поддержка">Поддержка и прочее</button>
+  </div>
+  <div id="bList"></div>
+</section>
+
+<!-- ================= SUPERHEROES ================= -->
+<section class="tab" id="tab-superheroes">
+  <h2>⚡ Superheroes и Transcendence</h2>
+  <p class="sm mut">Эндгейм-надстройка: особые легендарные герои с «Оружием Судного дня», их навыки можно улучшать сверх обычного уровня (Transcendence). Список по Fandom-вики на декабрь 2026 — в игре он может пополняться.</p>
+  <table>
+    <tr><th>Ветка / роль</th><th>Герои</th></tr>
+    <tr><td>Лидер</td><td>Изабелла Винсенс</td></tr>
+    <tr><td>Пехота</td><td>Бойд Уорден, Сакура, Стелла</td></tr>
+    <tr><td>Стрелки</td><td>Бард, Седрик, Итан, Нова</td></tr>
+    <tr><td>Райдеры</td><td>Чейзи, Рик Лайт, Рубина</td></tr>
+  </table>
+  <div class="card"><h3>Энергетические ядра (Energy Cores)</h3>
+    <p class="sm">Нужны для улучшения. Источник — ивент <b>All-Star Night</b> / «Верховный командующий».</p></div>
+  <div class="card"><h3>🔁 Heroic Legacy: обмен прогрессом</h3>
+    <p class="sm">Ивент бесплатного обмена уровнем, звёздами и навыками между двумя легендарными героями: до 4 обменов, таланты сбрасываются. Коллаборационные герои и Superheroes с оружием не участвуют. Открывается на 50-й день Федерации.</p></div>
+</section>
+
+<!-- ================= ИССЛЕДОВАНИЯ ================= -->
+<section class="tab" id="tab-research">
+  <h2>Лаборатория: исследования</h2>
+  <p class="sm mut">Стоимость, время (без бонусов) и требуемый уровень лаборатории — из клиентского каталога, дек. 2026. Нажмите на технологию, чтобы открыть таблицу.</p>
+  <div class="filters">
+    <input id="rq" type="text" placeholder="Поиск технологии…" style="flex:1;min-width:160px">
+    <button class="kf rfb on" data-rb="eco">Экономика</button>
+    <button class="kf rfb" data-rb="mil">Военные</button>
+  </div>
+  <div id="resList"></div>
+</section>
+
+<!-- ================= АЛЬЯНС-ТЕХНОЛОГИИ ================= -->
+<section class="tab" id="tab-alliancetech">
+  <h2>Технологии альянса</h2>
+  <p class="sm mut">«Очки» — сколько нужно набрать всему альянсу на уровень; «донат» — ресурс и размер одного взноса. Данные клиентского каталога, дек. 2026.</p>
+  <div class="filters"><input id="atq" type="text" placeholder="Поиск технологии…" style="flex:1;min-width:160px"></div>
+  <div id="atList"></div>
 </section>
 
 <!-- ================= ГАЙДЫ ================= -->
@@ -1033,7 +1165,7 @@
     <h3>AI-помощник пишет «нет связи»</h3>
     <p class="sm">AI-чат есть только в exe-версии и требует интернет. Если сеть есть, а ответа нет — подождите минуту (лимиты сервиса) и повторите вопрос.</p>
     <h3>Где коды?</h3>
-    <p class="sm">Вкладка «Коды» в меню Инструменты. Коды вводятся в игре: Настройки → Обмен кодами.</p>
+    <p class="sm">Вкладка «Коды» в разделе меню «Сейчас в игре». Коды вводятся в игре: Настройки → Обмен кодами.</p>
     <h3>Куда писать пожелания?</h3>
     <p class="sm">Вкладка «Обратная связь» — отзыв приходит разработчику прямо из приложения. Идеи и правки данных приветствуются!</p>
     <h3>Данные (альянс, дневник, трекер) пропадут при обновлении?</h3>
@@ -1102,6 +1234,7 @@
   <div id="searchRes" style="margin-top:10px"></div>
 </div></div>
 <button id="toTop" title="Наверх">↑</button>
+<div id="updStatus" class="updStatus" role="status"></div>
 <script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&location.hostname!=="127.0.0.1"&&location.hostname!=="localhost"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
 <script src="config.js"></script>
 <script src="heroes-data.js"></script>
@@ -1109,7 +1242,11 @@
 <script src="app.js"></script>
   <script src="features.js"></script>
 <script src="talents-data.js"></script>
+  <script src="buildings-data.js"></script>
+  <script src="research-data.js"></script>
+  <script src="alliancetech-data.js"></script>
 <script src="talents.js"></script>
+  <script src="extra.js"></script>
   <script src="bridge.js"></script>
 </body>
 </html>

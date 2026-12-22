@@ -8,15 +8,41 @@
    Защита (клиентский код публичен, поэтому прокси ограничивает, а не «прячет эндпоинт»):
      • модель, max_tokens и температура задаются здесь, клиент их менять не может;
      • лимиты на размер запроса;
-     • ограничение частоты по IP через KV (RL), если он привязан;
-     • CORS только для разрешённых источников (ALLOWED_ORIGINS) и самого приложения. */
+     • ограничение частоты по IP: через KV (RL), если он привязан, иначе in-memory fallback;
+     • CORS только для разрешённых источников (ALLOWED_ORIGINS) и локального сервера приложения.
+     • Origin 'null' (file:// и sandboxed iframe) запрещён. */
 
 const LIMITS = { ai: [20, 600], feedback: [3, 600] }; // [запросов, окно в секундах]
 const MAX_MESSAGES = 20, MAX_CHARS = 24000, MAX_FEEDBACK = 3500;
 
+// In-memory fallback для rate limit, когда KV (env.RL) не привязан.
+// Хранится в Map на уровне модуля — живёт пока не перезапустится isolate Worker.
+// Слабее KV: счётчики сбрасываются при перезапуске, но всё равно ограничивают злоупотребления.
+const memStore = new Map(); // key `${kind}:${ip}` → { count, resetAt }
+
+function memRateLimited(ip, kind) {
+  const [max, win] = LIMITS[kind];
+  const now = Date.now();
+  const key = `${kind}:${ip}`;
+  let rec = memStore.get(key);
+  // Очистка старых записей
+  if (!rec || now >= rec.resetAt) {
+    rec = { count: 0, resetAt: now + win * 1000 };
+    memStore.set(key, rec);
+  }
+  // Периодическая очистка старых записей (раз в ~100 вызовов)
+  if (memStore.size > 1000) {
+    for (const [k, v] of memStore) {
+      if (now >= v.resetAt) memStore.delete(k);
+    }
+  }
+  rec.count++;
+  return rec.count > max;
+}
+
 function allowOrigin(origin, env) {
-  if (!origin) return '';
-  if (origin === 'null') return 'null'; // приложение, открытое как file://
+  if (!origin) return ''; // нет заголовка (curl, постман) — разрешаем, лимиты применяются всегда
+  if (origin === 'null') return ''; // file:// и sandboxed iframe — запрещаем
   if (/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)) return origin; // локальный сервер приложения
   const list = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
   return list.includes(origin) ? origin : '';
@@ -37,7 +63,7 @@ function json(obj, status, origin) {
 }
 
 async function rateLimited(env, ip, kind) {
-  if (!env.RL) return false;
+  if (!env.RL) return memRateLimited(ip, kind); // in-memory fallback, если KV не привязан
   const [max, win] = LIMITS[kind];
   const key = `${kind}:${ip}:${Math.floor(Date.now() / 1000 / win)}`;
   const n = parseInt((await env.RL.get(key)) || '0', 10) + 1;
@@ -49,10 +75,12 @@ async function rateLimited(env, ip, kind) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    const origin = allowOrigin(req.headers.get('Origin') || '', env);
+    const rawOrigin = req.headers.get('Origin') || '';
+    const origin = allowOrigin(rawOrigin, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (req.method !== 'POST') return json({ error: 'method' }, 405, origin);
-    if (req.headers.get('Origin') && !origin) return json({ error: 'origin not allowed' }, 403, origin);
+    // Запрещаем, если Origin указан, но не прошёл проверку (в т.ч. 'null')
+    if (rawOrigin && !origin) return json({ error: 'origin not allowed' }, 403, origin);
 
     const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
     let body;

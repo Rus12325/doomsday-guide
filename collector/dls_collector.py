@@ -82,35 +82,12 @@ def capture(hwnd=None):
     return path
 
 
-TESSERACT_URL = 'https://github.com/UB-Mannheim/tesseract/releases/download/v5.4.0.20240606/tesseract-ocr-w64-setup-5.4.0.20240606.exe'
-
-
-def _install_tesseract():
-    """Tesseract не найден — предлагаем скачать и тихо поставить."""
-    import urllib.request
-    import subprocess
-    print('Tesseract OCR не найден. Скачать и установить автоматически (~65 МБ, один раз)? [Y/n]')
-    try:
-        ans = input().strip().lower()
-    except EOFError:
-        return False
-    if ans not in ('', 'y', 'yes', 'д', 'да'):
-        print('Ок, поставь Tesseract сам: https://github.com/UB-Mannheim/tesseract/releases')
-        return False
-    tmp = os.path.join(os.environ.get('TEMP', APP_DIR), 'tesseract-setup.exe')
-    print('Скачиваю...')
-    try:
-        urllib.request.urlretrieve(TESSERACT_URL, tmp)
-        print('Устанавливаю тихо...')
-        subprocess.run([tmp, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], check=True)
-    except Exception as e:
-        print('Не получилось: %s — поставь Tesseract вручную с сайта выше.' % e)
-        return False
-    return os.path.exists(r'C:\Program Files\Tesseract-OCR\tesseract.exe')
+TESSERACT_PAGE = 'https://github.com/UB-Mannheim/tesseract/releases'
 
 
 def _tesseract_cmd():
-    """Ищем tesseract.exe: внутри сборки -> PATH -> Program Files -> рядом."""
+    """Ищем tesseract.exe: внутри сборки -> PATH -> Program Files -> рядом.
+    Автоустановки нет: если Tesseract не найден — показываем инструкцию со ссылкой."""
     if FROZEN:
         p = os.path.join(BASE_DIR, 'tesseract', 'tesseract.exe')
         if os.path.exists(p):
@@ -124,8 +101,17 @@ def _tesseract_cmd():
                  os.path.join(APP_DIR, 'tesseract.exe')):
         if os.path.exists(cand):
             return cand
-    if _install_tesseract() and os.path.exists(r'C:\Program Files\Tesseract-OCR\tesseract.exe'):
-        return r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+    print('=' * 60)
+    print('Tesseract OCR не найден — без него распознавание не работает.')
+    print('Установите Tesseract вручную с официального сайта:')
+    print('  ' + TESSERACT_PAGE)
+    print('(выберите installer для Windows x64, далее — стандартная установка).')
+    print('После установки запустите collector заново.')
+    print('=' * 60)
+    try:
+        input('Нажмите Enter, чтобы выйти...')
+    except EOFError:
+        pass
     return 'tesseract'
 
 
